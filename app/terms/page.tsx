@@ -7,7 +7,7 @@ const price = `₦${BOARD_PRICE_NGN.toLocaleString("en-NG")}`;
 export default function BoardTermsPage() {
   return (
     <BoardLegal title="Terms of use" updated="October 2026">
-      <p>These terms cover D-Maths Board, the live interactive whiteboard run by Novelia Academy (&ldquo;we&rdquo;, &ldquo;us&rdquo;) at dmaths.academy. They are separate from the terms for Novelia Academy&apos;s tuition. By creating a teacher account, or by joining a class as a student, you agree to them.</p>
+      <p>These terms cover D-Maths Board, the live interactive whiteboard run by D-Maths Academy (&ldquo;we&rdquo;, &ldquo;us&rdquo;) at dmaths.academy. They are separate from the terms for D-Maths Academy&apos;s tuition. By creating a teacher account, or by joining a class as a student, you agree to them.</p>
 
       <H2>Who can use D-Maths Board</H2>
       <ul>

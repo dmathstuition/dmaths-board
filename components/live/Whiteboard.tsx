@@ -1178,15 +1178,22 @@ export default function Whiteboard({ sessionId, lessonId, host, myId, myName = "
     redraw(); pushAll(count); scheduleSave();
     setNotice(`${label}'s work is on page ${count + 1}`);
   }
+  // A new page goes in right after the one you're on (not at the very end), so
+  // adding one in the middle of an uploaded PDF keeps your place in the lesson.
   function addPage() {
     if (pageCount >= BOARD_MAX_PAGES) return;
-    ensurePage(pageCount);
-    const count = pageCount + 1, list = [...papersRef.current];
-    while (list.length < count) list.push(papersRef.current[page] ?? "plain");
-    const bgList = [...bgsRef.current];
-    while (bgList.length < count) bgList.push(null);
-    setPageCount(count); setPapers(list); setBgs(bgList);
-    goPage(count - 1, count, list, bgList); scheduleSave();
+    ensurePage(pageCount - 1);
+    const at = Math.min(pageRef.current, pages.current.length - 1) + 1;
+    const next = [...pages.current]; next.splice(at, 0, []);
+    const paperList = [...papersRef.current]; while (paperList.length < pageCount) paperList.push("plain");
+    paperList.splice(at, 0, papersRef.current[pageRef.current] ?? "plain");
+    const bgList = [...bgsRef.current]; while (bgList.length < pageCount) bgList.push(null);
+    bgList.splice(at, 0, null); // a fresh page, not another copy of the slide
+    pages.current = next; papersRef.current = paperList; bgsRef.current = bgList;
+    setPapers(paperList); setBgs(bgList); setPageCount(next.length); setPage(at); pageRef.current = at;
+    live.current.clear(); redoStack.current = []; select(null);
+    redraw(); pushAll(at); scheduleSave();
+    setNotice(`New page added after page ${at}`);
   }
   function updateWidgets(next: Widgets, final = false) {
     setWidgets(next); widgetsRef.current = next;

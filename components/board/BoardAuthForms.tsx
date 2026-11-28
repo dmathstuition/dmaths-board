@@ -97,7 +97,7 @@ export function BoardLoginForm() {
       // An academy account: use the academy sign-in (it handles 2FA and the right portal).
       await sb.auth.signOut();
       setBusy(false);
-      setErr("This is a Novelia Academy account — sign in at noveliaacademy.com/login instead.");
+      setErr("This account is for our tuition site, not D-Maths Board — sign in there instead, or create a teacher account here.");
       return;
     }
     fetch("/api/auth/touch", { method: "POST" }).catch(() => {});

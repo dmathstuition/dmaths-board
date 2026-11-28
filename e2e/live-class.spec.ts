@@ -148,3 +148,18 @@ test("a board with more than 20 pages keeps working and doesn't flood the class"
   const seen = await within(15, async () => (await ink(learner)) - learnerBefore > 300);
   expect(seen).toBeGreaterThanOrEqual(0);
 });
+
+// A new page goes in after the page you're on, not at the very end — so adding
+// one in the middle of an uploaded PDF keeps your place.
+test("a new page is added after the current page, not at the end", async ({ browser }) => {
+  const { teacher, learner } = await openClass(browser, "normal");
+  const add = teacher.getByRole("button", { name: "Add a page" });
+  await add.click(); await add.click();
+  await expect(teacher.getByText(/Page 3\/3/)).toBeVisible();
+  await teacher.getByRole("button", { name: "Previous page" }).click();
+  await teacher.getByRole("button", { name: "Previous page" }).click();
+  await expect(teacher.getByText(/Page 1\/3/)).toBeVisible();
+  await add.click();
+  await expect(teacher.getByText(/Page 2\/4/)).toBeVisible();
+  await expect(learner.getByText(/Page 2\/4/).first()).toBeVisible({ timeout: 20_000 });
+});

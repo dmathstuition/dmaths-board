@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy", alternates: { canonical: "/privacy" 
 export default function BoardPrivacyPage() {
   return (
     <BoardLegal title="Privacy" updated="October 2026">
-      <p>This explains what D-Maths Board collects, why, and what you can ask us to do with it. It covers the board only; Novelia Academy&apos;s tuition has its own privacy policy. We follow the Nigeria Data Protection Act 2023.</p>
+      <p>This explains what D-Maths Board collects, why, and what you can ask us to do with it. It covers the board only; D-Maths Academy&apos;s tuition has its own privacy policy. We follow the Nigeria Data Protection Act 2023.</p>
 
       <H2>Teachers</H2>
       <ul>
