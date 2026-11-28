@@ -219,3 +219,33 @@ test("group tables: a finished game round earns the learner's table a point", as
   await teacher.getByRole("button", { name: /^Groups \(/ }).click();
   await expect(teacher.getByRole("list", { name: "Table scores" }).getByRole("listitem").first()).toHaveAccessibleName(/1st, 1 points/, { timeout: 25_000 });
 });
+
+// Editing an item on the board: colour, turn, nudge, send to back; the learner sees it.
+test("selected items can be recoloured, turned, nudged and sent to the back", async ({ browser }) => {
+  const { teacher, learner, server } = await openClass(browser, "normal");
+  const canvas = teacher.locator("canvas").first();
+  await scribble(teacher, 1, 120);
+  const bb = (await canvas.boundingBox())!;
+  await teacher.getByRole("button", { name: /Select & move/ }).click();
+  await teacher.mouse.click(bb.x + 100, bb.y + 120);
+  const bar = teacher.getByRole("toolbar", { name: "Selected item" });
+  await expect(bar).toBeVisible();
+  await bar.getByRole("button", { name: "Edit item" }).click();
+  const panel = teacher.getByRole("group", { name: "Edit item" });
+  const first = () => server.saved()?.pages?.[0]?.[0] as { color?: string; pts: number[] } | undefined;
+  await panel.getByRole("button", { name: "Colour #DC2626" }).click();
+  await expect.poll(() => first()?.color, { timeout: 20_000 }).toBe("#DC2626");
+  const before = first()!.pts.slice(0, 2);
+  await panel.getByRole("button", { name: "Turn right" }).click();
+  await expect.poll(() => first()?.pts.slice(0, 2).join(), { timeout: 20_000 }).not.toBe(before.join());
+  const turned = first()!.pts[0];
+  await panel.getByRole("button", { name: "Align left" }).click();
+  await expect.poll(() => Math.min(...first()!.pts.filter((_, i) => i % 2 === 0)), { timeout: 20_000 }).toBeLessThan(0.01);
+  await panel.getByRole("button", { name: "Send to back" }).click();
+  await expect(teacher.getByText("Sent to the back")).toBeVisible();
+  await teacher.keyboard.press("ArrowRight");
+  await expect.poll(() => Math.min(...first()!.pts.filter((_, i) => i % 2 === 0)), { timeout: 20_000 }).toBeGreaterThan(0.003);
+  expect(turned).not.toBeUndefined();
+  await expect.poll(async () => ink(learner), { timeout: 20_000 }).toBeGreaterThan(0);
+  await teacher.screenshot({ path: "test-results/edit-item.png" });
+});

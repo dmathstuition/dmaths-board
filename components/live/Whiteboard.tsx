@@ -28,6 +28,8 @@ import ClassChat from "@/components/live/board/ClassChat";
 import FocusTools from "@/components/live/board/FocusTools";
 import WatchTogether from "@/components/live/board/WatchTogether";
 import WebBrowser from "@/components/live/board/WebBrowser";
+import ItemEdit, { type EditAction } from "@/components/live/board/ItemEdit";
+import { alignItem, flipItem, recolour, sendToBack, setThickness, toggleFill, turnItem } from "@/lib/itemEdit";
 import GroupBoards from "@/components/live/board/GroupBoards";
 import AskTeacher from "@/components/live/board/AskTeacher";
 import dynamic from "next/dynamic";
@@ -512,7 +514,7 @@ export default function Whiteboard({ sessionId, lessonId, host, myId, myName = "
         if (host) send("board-ack", { host: true, ids: [s.id] });
       }
       if (pending.current.get(s.id)?.move && !p.host) return; // our own newer move is still on its way
-      if (p.front) { list.splice(i, 1); list.push(s); } else list[i] = s;
+      if (p.front) { list.splice(i, 1); list.push(s); } else if (p.back) { list.splice(i, 1); list.unshift(s); } else list[i] = s;
       if (selRef.current?.id === s.id) { selRef.current = s; setSelected(s); }
       redraw(); scheduleSave();
     },
@@ -927,11 +929,22 @@ export default function Whiteboard({ sessionId, lessonId, host, myId, myName = "
       setEdit(null);
       return;
     }
+    const old = edit.replace;
+    if (old) { // editing the words of an item already on the board: take the old one off first, keep its look
+      const n = pageRef.current;
+      pages.current[n] = (pages.current[n] ?? []).filter((x) => x.id !== old.id);
+      send("board-undo", { id: old.id, page: n, host, by: myId }); pending.current.delete(old.id);
+      if (text) commit({ id: newId(), by: old.by === myId || host ? old.by : myId, kind: edit.kind, color: old.color, w: old.w, pts: [edit.x, edit.y], text: edit.value, t: Date.now() });
+      else { redraw(); scheduleSave(); }
+      setEdit(null);
+      return;
+    }
     if (text) commit({ id: newId(), by: myId, kind: edit.kind, color: edit.kind === "note" ? noteColor : color, w: size, pts: [edit.x, edit.y], text: edit.value, t: Date.now() });
     setEdit(null);
   }
   // ── Selecting, moving, copying and deleting items ──
-  function select(s: Stroke | null) { selRef.current = s; setSelected(s); redraw(); }
+  const [editOpen, setEditOpen] = useState(false);
+  function select(s: Stroke | null) { selRef.current = s; setSelected(s); if (!s) setEditOpen(false); redraw(); }
   function replaceItem(s: Stroke, front = false) {
     const n = pageRef.current, list = pages.current[n] ?? [];
     const i = list.findIndex((x) => x.id === s.id);
@@ -987,6 +1000,46 @@ export default function Whiteboard({ sessionId, lessonId, host, myId, myName = "
     const s = selRef.current; if (!s) return;
     replaceItem(s, true);
     send("board-update", { host, by: myId, stroke: s, page: pageRef.current, front: true }); scheduleSave();
+  }
+  // ── Editing the selected item (components/live/board/ItemEdit.tsx, lib/itemEdit.ts) ──
+  function editSelected(a: EditAction) {
+    const s = selRef.current; if (!s) return;
+    const n = pageRef.current;
+    const put = (next: Stroke | null, extra: Record<string, unknown> = {}) => {
+      if (!next) { setNotice("That doesn't apply to this item"); return; }
+      replaceItem(next);
+      send("board-update", { host, by: myId, stroke: next, page: n, ...extra }); scheduleSave();
+    };
+    switch (a.do) {
+      case "colour": return put(recolour(s, a.color));
+      case "thickness": return put(setThickness(s, a.w));
+      case "fill": return put(toggleFill(s));
+      case "turn": return put(turnItem(s, a.by));
+      case "flip": return put(flipItem(s, a.axis));
+      case "align": return put(alignItem(s, a.how));
+      case "front": return frontSelected();
+      case "back": {
+        pages.current[n] = sendToBack(pages.current[n] ?? [], s.id);
+        send("board-update", { host, by: myId, stroke: s, page: n, back: true }); redraw(); scheduleSave();
+        setNotice("Sent to the back"); return;
+      }
+      case "text": {
+        if (s.kind === "text" || s.kind === "note" || s.kind === "math") { setEdit({ kind: s.kind, x: s.pts[0], y: s.pts[1], value: s.text ?? "", replace: s }); setEditOpen(false); }
+        return;
+      }
+      case "nextPage": {
+        if (n + 1 >= pages.current.length) { setNotice("This is the last page — add a page first"); return; }
+        const copy = { ...s, id: newId(), by: myId, t: Date.now() };
+        ensurePage(n + 1); pages.current[n + 1].push(copy);
+        send("board-stroke", { host, stroke: copy, page: n + 1 }); scheduleSave();
+        setNotice(`Copied to page ${n + 2}`); return;
+      }
+    }
+  }
+  function nudgeSelected(dx: number, dy: number) {
+    const s = selRef.current; if (!s) return;
+    const next = moveItem(s, dx, dy);
+    replaceItem(next); send("board-update", { host, by: myId, stroke: next, page: pageRef.current }); scheduleSave();
   }
   // Changing tool or page drops the selection (unless an item asked to be selected next).
   const selectNext = useRef<Stroke | null>(null);
@@ -1247,7 +1300,15 @@ export default function Whiteboard({ sessionId, lessonId, host, myId, myName = "
       if (document.querySelector("[data-board-overlay]")) return; // the lab is open on top of the board
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); if (drawOk) (e.shiftKey ? redo : undo)(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); if (drawOk) redo(); return; }
+      const mine = !!selRef.current && tool === "select" && (host || selRef.current.by === myId);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d" && mine) { e.preventDefault(); duplicateSelected(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (mine && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+        e.preventDefault(); const d = e.shiftKey ? 0.02 : 0.005;
+        nudgeSelected(e.key === "ArrowLeft" ? -d : e.key === "ArrowRight" ? d : 0, e.key === "ArrowUp" ? -d : e.key === "ArrowDown" ? d : 0); return;
+      }
+      if (mine && e.key === "]") { e.preventDefault(); frontSelected(); return; }
+      if (mine && e.key === "[") { e.preventDefault(); editSelected({ do: "back" }); return; }
       if ((e.key === "Delete" || e.key === "Backspace") && selRef.current) { e.preventDefault(); deleteSelected(); return; }
       if (e.key === "Escape" && overview) { setOverview(false); return; }
       if (e.key === "Escape" && selRef.current) { select(null); return; }
@@ -1709,10 +1770,14 @@ export default function Whiteboard({ sessionId, lessonId, host, myId, myName = "
               <button type="button" onClick={() => scaleSelected(1.2)} title="Bigger" aria-label="Make bigger" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/15"><BoardIcon name="plus" className="h-4 w-4" /></button>
               <button type="button" onClick={duplicateSelected} title="Copy" aria-label="Copy" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/15"><BoardIcon name="copy" className="h-4 w-4" /></button>
               <button type="button" onClick={frontSelected} title="Bring to front" aria-label="Bring to front" className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-white/15"><BoardIcon name="front" className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setEditOpen((v) => !v)} aria-pressed={editOpen} title="Edit colour, turn, align…" aria-label="Edit item" className={`flex h-9 items-center justify-center rounded-lg px-2 text-xs font-black hover:bg-white/15 ${editOpen ? "bg-white/20" : ""}`}>✎ Edit</button>
               <button type="button" onClick={deleteSelected} title="Delete (Del)" aria-label="Delete" className="flex h-9 w-9 items-center justify-center rounded-lg text-red-300 hover:bg-red-500/20"><BoardIcon name="trash" className="h-4 w-4" /></button>
             </div>
           );
         })()}
+        {editOpen && selected && tool === "select" && (host || selected.by === myId) && (
+          <ItemEdit item={selected} onEdit={editSelected} onClose={() => setEditOpen(false)} canNextPage={page + 1 < pageCount} />
+        )}
         {notice && (
           <div role="status" className="pointer-events-none absolute bottom-3 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-full bg-[#0B1220]/90 px-4 py-2 text-sm font-bold text-white shadow-xl">
             {slideBusy && <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden />}{notice}

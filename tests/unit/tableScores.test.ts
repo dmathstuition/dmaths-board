@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addLateJoiners, awardTable, cleanPlan, makeGroups, moveMember, renameTable, tableRanking, tableScore, type GroupPlan } from "../../lib/groupBoards";
 
-const plan = (): GroupPlan => ({ id: "p", task: "", open: true, names: {}, groups: makeGroups([{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }, { id: "d", name: "D" }], 2) });
+const plan = (): GroupPlan => ({ id: "p", task: "", open: true, names: {}, groups: makeGroups([{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }, { id: "d", name: "D" }], 2, () => 0) }); // fixed shuffle: a, c on one table; b, d on the other
 
 describe("table scores", () => {
   it("gives every table a mascot and a zero score", () => {
@@ -49,8 +49,10 @@ describe("games and quizzes feed the table", () => {
     const withG = earnForLearner(p, "a", 3, "g")!, both = earnForLearner(withG, "c", 2, "q")!;
     const owner = (id: string) => p.groups.find((g) => g.members.includes(id))!.id;
     const g = (id: string) => both.groups.find((x) => x.id === owner(id))!;
-    expect(score(g("a"))).toBe(3); expect(g("a").parts).toEqual({ t: 0, g: 3, q: 0 });
-    if (owner("a") !== owner("c")) { expect(score(g("c"))).toBe(2); expect(g("c").parts).toEqual({ t: 0, g: 0, q: 2 }); }
+    expect(score(g("a"))).toBe(5); expect(g("a").parts).toEqual({ t: 0, g: 3, q: 2 }); // a and c share a table
+    expect(owner("a")).not.toBe(owner("d"));
+    const other = earnForLearner(both, "d", 2, "q")!, od = other.groups.find((x) => x.id === owner("d"))!;
+    expect(score(od)).toBe(2); expect(od.parts).toEqual({ t: 0, g: 0, q: 2 });
     expect(earnForLearner(p, "nobody", 5, "g")).toBe(p);
     expect(earnForLearner(null, "a", 5, "g")).toBeNull();
   });
