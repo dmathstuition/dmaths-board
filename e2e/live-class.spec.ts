@@ -163,3 +163,16 @@ test("a new page is added after the current page, not at the end", async ({ brow
   await expect(teacher.getByText(/Page 2\/4/)).toBeVisible();
   await expect(learner.getByText(/Page 2\/4/).first()).toBeVisible({ timeout: 20_000 });
 });
+
+// Group tables: the teacher gives a table points; the learner sees the flash and the scoreboard.
+test("group tables: the teacher awards points and the learner sees the table score", async ({ browser }) => {
+  const { teacher, learner } = await openClass(browser, "normal");
+  await teacher.getByRole("button", { name: "Group boards" }).click();
+  await teacher.getByRole("button", { name: "Start groups" }).click();
+  await expect(learner.getByRole("img", { name: /Your group's board/ })).toBeVisible({ timeout: 10_000 });
+  for (const b of await teacher.getByRole("button", { name: /^Give 5 points to Group \d$/ }).all()) await b.click(); // whichever table the learner is at
+  await expect(learner.getByText("+5 for your table!")).toBeVisible({ timeout: 15_000 });
+  await expect(learner.getByRole("list", { name: "Table scores" }).getByRole("listitem").first()).toHaveAccessibleName(/1st, 5 points/);
+  await learner.screenshot({ path: "test-results/tables-learner.png" });
+  await teacher.screenshot({ path: "test-results/tables-teacher.png" });
+});

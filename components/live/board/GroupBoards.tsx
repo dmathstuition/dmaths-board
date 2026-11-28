@@ -9,7 +9,7 @@ import { BOARD_H, BOARD_W, drawStrokes, roundPt, type Stroke } from "@/lib/white
 import { useKeptRef, useKeptState, type KeepStore } from "@/lib/keptState";
 import { setBreakout, useBreakout } from "@/lib/breakout";
 import {
-  MAX_GROUPS, addLateJoiners, cleanInk, cleanPlan, groupOf, inkForBoard, inkId, makeGroups, mergeInk, moveMember, suggestedGroups,
+  MAX_GROUPS, addLateJoiners, awardTable, ordinalPlace, renameTable, tableLabel, tableRanking, tableScore, cleanInk, cleanPlan, groupOf, inkForBoard, inkId, makeGroups, mergeInk, moveMember, suggestedGroups,
   type GroupPlan,
 } from "@/lib/groupBoards";
 
@@ -57,6 +57,20 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
       : { sound: false, rooms: null });
   }, [host, withSound, plan, visit, all, myId]);
   useEffect(() => () => { if (host) setBreakout({ sound: false, rooms: null }); }, [host]);
+
+  // Learner: a "+5 for your table!" flash when the teacher awards points.
+  const myScore = plan ? tableScore(groupOf(plan, myId) ?? {}) : 0, myGroup = plan ? groupOf(plan, myId)?.id : undefined;
+  const seenScore = useRef<{ g?: string; s: number } | null>(null);
+  const [win, setWin] = useState(0);
+  useEffect(() => {
+    if (host) return;
+    const was = seenScore.current;
+    seenScore.current = { g: myGroup, s: myScore };
+    if (!was || was.g !== myGroup || was.s === myScore) return;
+    setWin(myScore - was.s);
+    const t = setTimeout(() => setWin(0), 4000);
+    return () => clearTimeout(t);
+  }, [host, myGroup, myScore]);
 
   const online = people.filter((p) => p.online !== false);
   const nGroups = count ?? suggestedGroups(online.length);
@@ -180,7 +194,7 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
           </div>
           {!plan ? (
             <div className="grid gap-3 overflow-y-auto p-4">
-              <p className="text-sm font-semibold text-ink/70">Split the class into groups. Each group draws together on its own board; you watch them all here and can bring the best work onto the main board.</p>
+              <p className="text-sm font-semibold text-ink/70">Split the class into tables. Each table draws together on its own board and earns points for friendly competition; you watch them all here, give points, and can bring the best work onto the main board.</p>
               <label className="text-xs font-black text-ink/60">Task for the groups (optional)
                 <input value={task} maxLength={200} onChange={(e) => setTask(e.target.value)} placeholder="e.g. Draw three shapes with a line of symmetry"
                   className="mt-1 w-full rounded-lg bg-slate-50 px-3 py-2 text-sm font-semibold ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0E6E72]" />
@@ -221,14 +235,21 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
           ) : (
             <div className="min-h-0 flex-1 overflow-y-auto p-3">
               {note && <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">{note}</p>}
+              <div className="mb-3"><TableBoard plan={plan} /></div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {plan.groups.map((g) => (
                   <div key={g.id} className={`overflow-hidden rounded-xl ring-2 ${visit === g.id && withSound ? "ring-emerald-500" : "ring-line"}`}>
                     <button type="button" onClick={() => setFocus(g.id)} aria-label={`Open ${g.name}'s board`} className="block w-full"><Thumb strokes={groupInk(g.id)} /></button>
                     <div className="flex items-center gap-2 bg-slate-50 px-2 py-1.5">
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-black">{g.name}</p>
+                        <p className="text-xs font-black">{tableLabel(g)} <span className="text-[#0E6E72]">⭐ {tableScore(g)}</span></p>
                         <p className="truncate text-[11px] font-semibold text-ink/55">{g.members.map(nameOf).join(", ") || "Empty"}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-1" role="group" aria-label={`Points for ${g.name}`}>
+                        {([[-1, "−1"], [1, "+1"], [5, "+5"]] as const).map(([d, label]) => (
+                          <button key={d} type="button" onClick={() => setPlan(awardTable(plan, g.id, d))} aria-label={`${d > 0 ? "Give" : "Take"} ${Math.abs(d)} point${Math.abs(d) === 1 ? "" : "s"} ${d > 0 ? "to" : "from"} ${g.name}`}
+                            className={`min-h-[32px] min-w-[34px] rounded-lg px-1.5 text-[11px] font-black ring-1 ${d > 0 ? "bg-amber-100 text-amber-900 ring-amber-300" : "bg-white text-ink/60 ring-slate-200"}`}>{label}</button>
+                        ))}
                       </div>
                       {withSound && (
                         <button type="button" onClick={() => { setVisit(visit === g.id ? null : g.id); setAll(false); }} aria-pressed={visit === g.id} aria-label={visit === g.id ? `Leave ${g.name}` : `Join ${g.name} to talk`}
@@ -246,7 +267,10 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
           <div role="dialog" aria-label={focused.name} className="fixed inset-0 z-[97] flex items-center justify-center bg-black/70 p-4">
             <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-3 shadow-2xl">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-black text-ink">{focused.name}</p>
+                <label className="flex items-center gap-2 text-sm font-black text-ink">{focused.emoji ?? ""}
+                  <input defaultValue={focused.name} maxLength={30} aria-label="Table name" onBlur={(e) => setPlan(renameTable(plan, focused.id, e.target.value))}
+                    className="w-44 rounded-lg bg-slate-50 px-2 py-1 text-sm font-black ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0E6E72]" />
+                  <span className="text-[#0E6E72]">⭐ {tableScore(focused)}</span></label>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => bring(focused.id)} className="rounded-xl bg-[#0E6E72] px-3 py-2 text-xs font-black text-white">Bring to main board</button>
                   <button type="button" onClick={() => setFocus(null)} aria-label="Back to all groups" className="flex h-9 w-9 items-center justify-center rounded-lg text-ink/60 hover:bg-ink/5"><BoardIcon name="close" /></button>
@@ -278,7 +302,7 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
   if (hidden) {
     return (
       <button type="button" onClick={() => setHidden(false)} className="fixed bottom-4 right-4 z-[96] flex items-center gap-2 rounded-full bg-[#0E6E72] px-4 py-3 text-sm font-black text-white shadow-2xl">
-        <BoardIcon name="groups" /> {g.name} board
+        <BoardIcon name="groups" /> {tableLabel(g)} · ⭐ {tableScore(g)}
       </button>
     );
   }
@@ -289,11 +313,13 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
       <div className="flex max-h-full w-full max-w-3xl flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-3 text-ink shadow-2xl">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-wider text-[#0E6E72]">{g.name}{mates.length ? ` · with ${mates.join(", ")}` : ""}</p>
+            <p className="text-[11px] font-black uppercase tracking-wider text-[#0E6E72]">{tableLabel(g)}{mates.length ? ` · with ${mates.join(", ")}` : ""}</p>
             <p className="text-lg font-black leading-snug">{plan.task || "Work together on your group's board"}</p>
           </div>
           <button type="button" onClick={() => setHidden(true)} className="rounded-lg bg-ink/5 px-3 py-2 text-xs font-black text-ink/70 hover:bg-ink/10">See the class board</button>
         </div>
+        {win && <p role="status" className="animate-pulse rounded-xl bg-amber-100 px-3 py-2 text-center text-sm font-black text-amber-900">⭐ {win > 0 ? `+${win} for your table!` : `${win} for your table`}</p>}
+        <TableBoard plan={plan} mine={g.id} />
         {bo.rooms && bo.call && (bo.inCall ? (
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2">
             <p role="status" className="min-w-0 flex-1 text-sm font-bold text-emerald-800">🔊 You&apos;re in {g.name}&apos;s talk{bo.rooms.all ? " — your teacher is talking to everyone" : bo.rooms.visit === g.id ? " — your teacher is with your group" : ""}.</p>
@@ -306,6 +332,21 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
         <GroupPad others={groupInk(g.id)} mine={mine} me={myId} name={myName} onChange={change} onDone={() => sendMine(planRef.current, true)} />
       </div>
     </div>
+  );
+}
+
+// Table-vs-table: every table's score, best first. `mine` highlights a learner's own table.
+function TableBoard({ plan, mine }: { plan: GroupPlan; mine?: string }) {
+  const rank = tableRanking(plan);
+  return (
+    <ol aria-label="Table scores" className="flex flex-wrap gap-1.5">
+      {rank.map(({ group: g, place }) => (
+        <li key={g.id} aria-label={`${tableLabel(g)}: ${ordinalPlace(place)}, ${tableScore(g)} points`}
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-black ring-1 ${g.id === mine ? "bg-amber-100 text-amber-900 ring-amber-400" : "bg-slate-50 text-ink/80 ring-slate-200"}`}>
+          <span className="text-ink/45">{place}</span><span>{tableLabel(g)}</span><span className="tabular-nums text-[#0E6E72]">⭐ {tableScore(g)}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

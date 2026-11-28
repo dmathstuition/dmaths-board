@@ -8,12 +8,34 @@
 import { cleanAnswerStrokes } from "@/lib/answerBoards";
 import type { Stroke } from "@/lib/whiteboard";
 
-export type Group = { id: string; name: string; members: string[] };
+// Each group is also a "table": it has a mascot and a score the teacher awards,
+// shown to everyone as a friendly table-vs-table leaderboard.
+export type Group = { id: string; name: string; members: string[]; emoji?: string; score?: number };
 export type GroupPlan = { id: string; task: string; open: boolean; groups: Group[]; names: Record<string, string> };
 type Person = { id: string; name: string };
 
 export const MAX_GROUPS = 8;
 const MAX_MEMBERS = 60;
+export const MAX_TABLE_SCORE = 9999;
+export const TABLE_EMOJI = ["🦁", "🐯", "🐼", "🦊", "🐸", "🐙", "🦉", "🐬"];
+export const tableLabel = (g: Pick<Group, "name" | "emoji">) => `${g.emoji ? `${g.emoji} ` : ""}${g.name}`;
+export const tableScore = (g: Pick<Group, "score">) => g.score ?? 0;
+
+// Give a table points (or take some away); it never goes below zero.
+export function awardTable(plan: GroupPlan, groupId: string, delta: number): GroupPlan {
+  if (!plan.groups.some((g) => g.id === groupId)) return plan;
+  return { ...plan, groups: plan.groups.map((g) => (g.id === groupId ? { ...g, score: Math.max(0, Math.min(MAX_TABLE_SCORE, tableScore(g) + Math.round(delta))) } : g)) };
+}
+export function renameTable(plan: GroupPlan, groupId: string, name: string): GroupPlan {
+  const n = name.replace(/\s+/g, " ").trim().slice(0, 30);
+  return n ? { ...plan, groups: plan.groups.map((g) => (g.id === groupId ? { ...g, name: n } : g)) } : plan;
+}
+// Tables best-first; tables on the same score share a place.
+export function tableRanking(plan: GroupPlan | null): { group: Group; place: number }[] {
+  const sorted = [...(plan?.groups ?? [])].sort((a, b) => tableScore(b) - tableScore(a) || a.id.localeCompare(b.id, undefined, { numeric: true }));
+  return sorted.map((group, i) => ({ group, place: i > 0 && tableScore(sorted[i - 1]) === tableScore(group) ? sorted.findIndex((g) => tableScore(g) === tableScore(group)) + 1 : i + 1 }));
+}
+export { ordinal as ordinalPlace } from "@/lib/games/formats"; // at most 8 tables
 
 // A sensible number of groups for this many learners (about 3–4 in each).
 export function suggestedGroups(learners: number): number {
@@ -28,7 +50,7 @@ export function makeGroups(people: Person[], count: number, random: () => number
     const j = Math.floor(random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  const groups: Group[] = Array.from({ length: n }, (_, i) => ({ id: `g${i + 1}`, name: `Group ${i + 1}`, members: [] }));
+  const groups: Group[] = Array.from({ length: n }, (_, i) => ({ id: `g${i + 1}`, name: `Group ${i + 1}`, emoji: TABLE_EMOJI[i % TABLE_EMOJI.length], members: [], score: 0 }));
   shuffled.forEach((p, i) => groups[i % n].members.push(p.id));
   return groups;
 }
@@ -71,7 +93,8 @@ export function cleanPlan(v: unknown): GroupPlan | null {
       .filter((m: unknown): m is string => typeof m === "string" && !!m && !seen.has(m))
       .slice(0, MAX_MEMBERS)
       .map((m: string) => { seen.add(m); return m.slice(0, 60); });
-    groups.push({ id: g.id.slice(0, 20), name: String(g.name ?? "Group").slice(0, 30) || "Group", members });
+    const emoji = typeof g.emoji === "string" ? g.emoji.slice(0, 8) : undefined;
+    groups.push({ id: g.id.slice(0, 20), name: String(g.name ?? "Group").slice(0, 30) || "Group", members, ...(emoji ? { emoji } : {}), score: Math.max(0, Math.min(MAX_TABLE_SCORE, Math.round(Number(g.score) || 0))) });
   }
   if (!groups.length) return null;
   const names: Record<string, string> = {};
