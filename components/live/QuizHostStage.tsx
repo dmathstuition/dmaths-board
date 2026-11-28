@@ -95,6 +95,13 @@ export default function QuizHostStage({ sessionId, code, people, base, onActive 
   const scale = useClassScale();
   const gameRef = useRef(game); gameRef.current = game;
   const gameSig = game ? JSON.stringify(game) : "";
+  // Group tables earn a point for each right answer once its question is revealed (components/live/board/GroupBoards).
+  useEffect(() => {
+    if (!quiz?.id || !feed) return;
+    const revealed = quiz.status === "ended" ? quiz.total : feed.round ?? 0;
+    const right = feed.scored.filter((s) => s.correct && s.idx < revealed).map((s) => ({ id: s.id, idx: s.idx }));
+    window.dispatchEvent(new CustomEvent("dm-quiz-revealed", { detail: { quizId: quiz.id, right } }));
+  }, [quiz?.id, quiz?.status, quiz?.total, feed?.round, feed?.scored?.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!game) return;
     send("quiz-game", { host: true, game });

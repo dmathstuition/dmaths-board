@@ -1,5 +1,5 @@
 import { test, expect, type Browser } from "@playwright/test";
-import { SID, agree, classServer, ink, realtimeHub, scribble, within, type Net } from "./helpers";
+import { GID, SID, agree, classServer, ink, realtimeHub, scribble, within, type Net } from "./helpers";
 
 // A teacher and a learner in one class, in two separate browsers. Whatever the
 // network does, writing must reach the other side:
@@ -175,4 +175,47 @@ test("group tables: the teacher awards points and the learner sees the table sco
   await expect(learner.getByRole("list", { name: "Table scores" }).getByRole("listitem").first()).toHaveAccessibleName(/1st, 5 points/);
   await learner.screenshot({ path: "test-results/tables-learner.png" });
   await teacher.screenshot({ path: "test-results/tables-teacher.png" });
+});
+
+// Quiz answers add points to the learner's table — once each, however many times it is announced.
+test("group tables: right quiz answers earn the learner's table points, once", async ({ browser }) => {
+  const { teacher, learner } = await openClass(browser, "normal");
+  await teacher.getByRole("button", { name: "Group boards" }).click();
+  await teacher.getByRole("button", { name: "Start groups" }).click();
+  await expect(learner.getByRole("img", { name: /Your group's board/ })).toBeVisible({ timeout: 10_000 });
+  const reveal = () => teacher.evaluate((id) => window.dispatchEvent(new CustomEvent("dm-quiz-revealed", { detail: { quizId: "q1", right: [{ id, idx: 0 }, { id, idx: 1 }] } })), GID);
+  await reveal(); await reveal();
+  await expect(learner.getByText("+2 for your table!")).toBeVisible({ timeout: 15_000 });
+  await expect(learner.getByRole("list", { name: "Table scores" }).getByRole("listitem").first()).toHaveAccessibleName(/1st, 2 points/);
+  await teacher.getByRole("checkbox", { name: /Games & quizzes earn points/ }).uncheck();
+  await teacher.evaluate((id) => window.dispatchEvent(new CustomEvent("dm-quiz-revealed", { detail: { quizId: "q1", right: [{ id, idx: 2 }] } })), GID);
+  await teacher.waitForTimeout(1500);
+  await expect(learner.getByRole("list", { name: "Table scores" }).getByRole("listitem").first()).toHaveAccessibleName(/2 points/);
+});
+
+// A finished game round earns the learner's table points (1 per 3 right answers).
+test("group tables: a finished game round earns the learner's table a point", async ({ browser }) => {
+  const { teacher, learner } = await openClass(browser, "normal");
+  await teacher.getByRole("button", { name: "Group boards" }).click();
+  await teacher.getByRole("button", { name: "Start groups" }).click();
+  await expect(learner.getByRole("img", { name: /Your group's board/ })).toBeVisible({ timeout: 10_000 });
+  await teacher.getByRole("button", { name: "Hide — groups keep working" }).click();
+  await teacher.getByRole("button", { name: "Games and quizzes" }).click();
+  const panel = teacher.getByRole("dialog", { name: "Games and quizzes" });
+  await panel.getByRole("button", { name: /Times Table Dragon/ }).click();
+  await panel.getByLabel("Let learners play").check();
+  const game = learner.getByRole("dialog", { name: "Game: Times Table Dragon" });
+  await expect(game).toBeVisible({ timeout: 20_000 });
+  await game.getByRole("button", { name: /Let.s play/ }).click();
+  for (let i = 0; i < 3; i++) {
+    const q = game.getByText(/\d+\s*×\s*\d+/).first();
+    await expect(q).toBeVisible({ timeout: 15_000 });
+    const m = (await q.textContent())!.match(/(\d+)\s*×\s*(\d+)/)!;
+    await game.getByRole("button", { name: new RegExp(`^${Number(m[1]) * Number(m[2])}$`) }).first().click();
+    await learner.waitForTimeout(900);
+  }
+  await learner.evaluate(() => { const real = Date.now; Date.now = () => real() + 200_000; }); // run the clock out
+  await panel.getByRole("button", { name: "Hide games" }).click();
+  await teacher.getByRole("button", { name: /^Groups \(/ }).click();
+  await expect(teacher.getByRole("list", { name: "Table scores" }).getByRole("listitem").first()).toHaveAccessibleName(/1st, 1 points/, { timeout: 25_000 });
 });

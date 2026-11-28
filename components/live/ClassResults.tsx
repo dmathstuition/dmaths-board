@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { classResults, resultsCsv, type ExamEntryRow, type HwInfo, type HwEntryRow, type ExamInfo, type MarkRow, type QuizAnswerRow, type QuizInfo } from "@/lib/classResults";
+import { tableSets, type TableRow } from "@/lib/tableResults";
 import ExamResults from "@/components/live/ExamResults";
 
 type Person = { id: string; name: string };
@@ -9,7 +10,7 @@ type Person = { id: string; name: string };
 // live-quiz score and exam marks, with a total. Below, each exam in full. Download as a spreadsheet, and
 // delete once the class is over.
 export default function ClassResults({ sessionId, people, ended }: { sessionId: string; people: Person[]; ended: boolean }) {
-  const [data, setData] = useState<{ ready: boolean; marks: MarkRow[]; quizzes: QuizInfo[]; answers: QuizAnswerRow[]; exams?: ExamInfo[]; examEntries?: ExamEntryRow[]; homework?: HwInfo[]; hwEntries?: HwEntryRow[] } | null>(null);
+  const [data, setData] = useState<{ ready: boolean; marks: MarkRow[]; quizzes: QuizInfo[]; answers: QuizAnswerRow[]; exams?: ExamInfo[]; examEntries?: ExamEntryRow[]; homework?: HwInfo[]; hwEntries?: HwEntryRow[]; tables?: TableRow[] } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
@@ -28,7 +29,8 @@ export default function ClassResults({ sessionId, people, ended }: { sessionId: 
   }, [load, ended]);
 
   const rows = useMemo(() => (data ? classResults(people, data.marks, data.quizzes, data.answers, data.exams ?? [], data.examEntries ?? [], data.homework ?? [], data.hwEntries ?? []) : []), [data, people]);
-  const hasAny = !!data && (data.marks.length > 0 || data.quizzes.length > 0 || (data.exams?.length ?? 0) > 0 || (data.homework?.length ?? 0) > 0);
+  const sets = useMemo(() => tableSets(data?.tables ?? []), [data]);
+  const hasAny = !!data && (sets.length > 0 || data.marks.length > 0 || data.quizzes.length > 0 || (data.exams?.length ?? 0) > 0 || (data.homework?.length ?? 0) > 0);
 
   function download() {
     const blob = new Blob(["﻿" + resultsCsv(rows)], { type: "text/csv;charset=utf-8" });
@@ -109,6 +111,20 @@ export default function ClassResults({ sessionId, people, ended }: { sessionId: 
           </table>
         </div>
       )}
+      {sets.map((set, n) => (
+        <div key={set.planId} className="mt-6" role="region" aria-label={`Table scores${sets.length > 1 ? ` ${sets.length - n}` : ""}`}>
+          <h3 className="font-display text-lg font-black text-ink">🏆 Table scores{sets.length > 1 ? ` — round ${sets.length - n}` : ""}</h3>
+          <ol className="mt-2 grid gap-2 sm:grid-cols-2">
+            {set.tables.map((t) => (
+              <li key={t.group_id} className="rounded-xl bg-slate-50 p-3 ring-1 ring-line">
+                <p className="flex items-center gap-2 text-sm font-black text-ink"><span className="text-ink/40">{t.place}</span>{t.emoji ? `${t.emoji} ` : ""}{t.name}<span className="ml-auto tabular-nums text-[#0E6E72]">⭐ {t.score}</span></p>
+                <p className="mt-0.5 text-[11px] font-bold text-ink/55">{[t.parts.t ? `${t.parts.t} from you` : "", t.parts.g ? `${t.parts.g} from games` : "", t.parts.q ? `${t.parts.q} from quizzes` : ""].filter(Boolean).join(" · ") || "No points yet"}</p>
+                <p className="mt-0.5 text-xs font-semibold text-ink/60">{t.members.map((m) => m.name).join(", ") || "Empty"}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
       {exams.length > 0 && <ExamResults sessionId={sessionId} onChange={load} />}
     </section>
   );

@@ -9,7 +9,7 @@ import { BOARD_H, BOARD_W, drawStrokes, roundPt, type Stroke } from "@/lib/white
 import { useKeptRef, useKeptState, type KeepStore } from "@/lib/keptState";
 import { setBreakout, useBreakout } from "@/lib/breakout";
 import {
-  MAX_GROUPS, addLateJoiners, awardTable, ordinalPlace, renameTable, tableLabel, tableRanking, tableScore, cleanInk, cleanPlan, groupOf, inkForBoard, inkId, makeGroups, mergeInk, moveMember, suggestedGroups,
+  MAX_GROUPS, addLateJoiners, awardTable, earnForLearner, gamePoints, ordinalPlace, renameTable, tableLabel, tableRanking, tableScore, cleanInk, cleanPlan, groupOf, inkForBoard, inkId, makeGroups, mergeInk, moveMember, suggestedGroups,
   type GroupPlan,
 } from "@/lib/groupBoards";
 
@@ -25,8 +25,8 @@ type Person = { id: string; name: string; online?: boolean };
 type InkMap = Map<string, Map<string, Stroke[]>>; // group → member → their ink
 const PEN_COLOURS = ["#0B1220", "#0E6E72", "#DC2626", "#16A34A", "#F5951E"];
 
-export default function GroupBoards({ host, myId, myName, people, open, onOpen, onClose, onBring, keep }: {
-  host: boolean; myId: string; myName: string; people: Person[]; open: boolean; onOpen: () => void; onClose: () => void;
+export default function GroupBoards({ sessionId, host, myId, myName, people, open, onOpen, onClose, onBring, keep }: {
+  sessionId?: string; host: boolean; myId: string; myName: string; people: Person[]; open: boolean; onOpen: () => void; onClose: () => void;
   onBring: (items: Stroke[], label: string) => void; // teacher: put a group's work on a new page of the main board
   keep?: KeepStore;
 }) {
@@ -82,7 +82,34 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
     return next;
   });
 
+  // Games and quizzes earn points for the learner's table (teacher's screen keeps the score).
+  const [auto, setAuto] = useKeptState(keep, k("auto"), true);
+  const autoRef = useRef(auto); autoRef.current = auto;
+  const earned = useKeptRef<Set<string>>(keep, k("earned"), new Set());
+  const earn = (id: string, learner: string, points: number, source: "g" | "q") => {
+    if (!host || !autoRef.current || !points || earned.current.has(id)) return;
+    earned.current.add(id);
+    setPlan((cur) => earnForLearner(cur, learner, points, source));
+  };
+  useEffect(() => {
+    if (!host) return;
+    const on = (e: Event) => {
+      const d = (e as CustomEvent).detail as { quizId?: string; right?: { id: string; idx: number }[] } | undefined;
+      const plan = planRef.current;
+      if (!plan || !d?.quizId || !Array.isArray(d.right)) return;
+      for (const r of d.right) if (typeof r?.id === "string") earn(`q:${plan.id}:${d.quizId}:${r.idx}:${r.id}`, r.id, 1, "q");
+    };
+    window.addEventListener("dm-quiz-revealed", on);
+    return () => window.removeEventListener("dm-quiz-revealed", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host]);
+
   const send = useLive({
+    "table-earn": (p) => {
+      const plan = planRef.current;
+      if (!host || !plan || p?.kind !== "game" || typeof p.by !== "string" || typeof p.round !== "string") return;
+      earn(`g:${plan.id}:${p.by}:${p.round.slice(0, 40)}`, p.by, gamePoints(Math.min(200, Number(p.correct) || 0)), "g");
+    },
     "grp-plan": (p) => {
       if (host || !p?.host) return;
       const r = cleanPlan(p.plan);
@@ -103,6 +130,20 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
 
   const scale = useClassScale(); // big classes: repeat less (lib/classScale)
   const scaleRef = useRef(scale); scaleRef.current = scale;
+  // Teacher: keep each table's score with the class results (supabase/migration-table-scores.sql).
+  const saveTables = (pl: GroupPlan) => {
+    if (!sessionId || !pl.groups.some((g) => tableScore(g) > 0)) return;
+    fetch("/api/board/tables", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true, body: JSON.stringify({
+      sessionId, planId: pl.id, tables: pl.groups.map((g) => ({ id: g.id, name: g.name, emoji: g.emoji, score: tableScore(g), parts: g.parts, members: g.members.map((m) => ({ id: m, name: pl.names[m] ?? "Learner" })) })),
+    }) }).catch(() => {});
+  };
+  const scoreSig = plan ? plan.groups.map((g) => `${g.name}:${tableScore(g)}`).join("|") : "";
+  useEffect(() => {
+    if (!host || !planRef.current) return;
+    const t = setTimeout(() => { if (planRef.current) saveTables(planRef.current); }, 4000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [host, plan?.id, scoreSig]);
   // Teacher: keep the plan on every screen.
   useEffect(() => {
     if (!host || !plan) return;
@@ -159,6 +200,7 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
       setPlan({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, task: task.trim().slice(0, 200), open: true, groups: gs, names });
     }
     function end() {
+      if (plan) saveTables(plan);
       if (plan) send("grp-plan", { host: true, plan: { ...plan, open: false } });
       setPlan(null); setFocus(null); setVisit(null); setAll(false); onClose();
     }
@@ -188,6 +230,11 @@ export default function GroupBoards({ host, myId, myName, people, open, onOpen, 
             {withSound && (
               <button type="button" onClick={() => { setAll(!all); if (!all) setVisit(null); }} aria-pressed={all}
                 className={`rounded-xl px-3 py-2 text-xs font-black ${all ? "bg-amber-400 text-ink" : "bg-ink/5 text-ink/75"}`}>📢 {all ? "Talking to every group" : "Talk to all groups"}</button>
+            )}
+            {plan && (
+              <label className="flex items-center gap-1.5 rounded-xl bg-ink/5 px-3 py-2 text-xs font-black text-ink/75" title="A right quiz answer is 1 point; a game round is 1 point per 3 right answers (up to 10)">
+                <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="h-4 w-4 accent-[#0E6E72]" /> Games &amp; quizzes earn points
+              </label>
             )}
             {plan && <button type="button" onClick={end} className="rounded-xl bg-red-600 px-3 py-2 text-xs font-black text-white">{withSound ? "Bring everyone back" : "End groups"}</button>}
             <button type="button" onClick={onClose} aria-label={plan ? "Hide — groups keep working" : "Close"} className="flex h-9 w-9 items-center justify-center rounded-lg text-ink/60 hover:bg-ink/5"><BoardIcon name="close" /></button>

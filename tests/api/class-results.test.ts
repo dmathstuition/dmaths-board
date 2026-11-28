@@ -38,6 +38,7 @@ describe("class results API", () => {
     expect(del.status).toBe(200);
     expect(mockAdmin.from).toHaveBeenCalledWith("live_class_marks");
     expect(mockAdmin.from).toHaveBeenCalledWith("live_quizzes");
-    expect(mockAdmin._qb.delete).toHaveBeenCalledTimes(2);
+    expect(mockAdmin.from).toHaveBeenCalledWith("board_table_scores"); // table scores go with the results
+    expect(mockAdmin._qb.delete).toHaveBeenCalledTimes(3);
   });
 });

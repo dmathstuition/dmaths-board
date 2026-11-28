@@ -53,12 +53,13 @@ export async function GET(req: Request) {
     const { data } = await admin.from("live_quiz_answers").select("quiz_id, student_id, correct, points").in("quiz_id", quizzes.map((q) => q.id)).limit(20000);
     answers = data ?? [];
   }
+  const tablesRes = await admin.from("board_table_scores").select("plan_id, group_id, name, emoji, score, parts, members, updated_at").eq("session_id", id).limit(200);
   const [{ exams, entries }, hw] = await Promise.all([
     classExams(id).catch(() => ({ exams: [], entries: [] })),
     classHomework(id).catch(() => ({ homework: [], entries: [] })),
   ]);
   return NextResponse.json({ ready, marks: marksRes.data ?? [], quizzes, answers, exams: exams.map(({ id: examId, title, total }) => ({ id: examId, title, total })), examEntries: entries,
-    homework: hw.homework.map(({ id: hid, title, total, dueAt, forIds }) => ({ id: hid, title, total, dueAt, forIds })), hwEntries: hw.entries }, { headers: { "Cache-Control": "no-store" } });
+    homework: hw.homework.map(({ id: hid, title, total, dueAt, forIds }) => ({ id: hid, title, total, dueAt, forIds })), hwEntries: hw.entries, tables: tablesRes.error ? [] : tablesRes.data ?? [] }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: Request) {
@@ -114,6 +115,7 @@ export async function DELETE(req: Request) {
     admin.from("live_class_marks").delete().eq("session_id", id),
     admin.from("live_quizzes").delete().eq("session_id", id),
   ]);
+  await admin.from("board_table_scores").delete().eq("session_id", id); // a missing table is fine
   if (q.error) return bad(q.error.message, 500);
   if (m.error && !MISSING.test(m.error.message)) return bad(m.error.message, 500);
   return NextResponse.json({ ok: true });

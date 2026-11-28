@@ -77,9 +77,12 @@ function useReporter(pick: Pick, rep: Reporter | undefined) {
 }
 function Player({ pick, onExit, exitLabel, sessionId, reporter }: { pick: Pick; onExit: () => void; exitLabel: string; sessionId?: string; reporter?: Reporter }) {
   const onLive = useReporter(pick, pick.kind === "arcade" ? reporter : undefined);
+  const sendEarn = useLive();
   // A learner's arcade round counts for their stars on the class leaderboard.
   const onRound = sessionId && pick.kind === "arcade" ? (r: { score: number; correct: number; attempts: number }) => {
     fetch("/api/board/stars", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId, gameId: pick.id, difficulty: pick.difficulty, ...r }) }).catch(() => {});
+    // …and it earns points for their group table (components/live/board/GroupBoards).
+    if (reporter) sendEarn("table-earn", { kind: "game", by: reporter.id, round: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, correct: r.correct });
   } : undefined;
   if (pick.kind === "uk") {
     const s = findUKSet(pick.id)!;

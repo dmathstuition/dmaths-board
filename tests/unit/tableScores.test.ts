@@ -36,3 +36,37 @@ describe("table scores", () => {
     expect(c.groups[0].score).toBe(9999); expect(c.groups[0].emoji!.length).toBeLessThanOrEqual(8); expect(c.groups[1].score).toBe(0);
   });
 });
+
+import { earnForLearner, gamePoints, tableScore as score } from "../../lib/groupBoards";
+import { cleanTables, tableSets } from "../../lib/tableResults";
+
+describe("games and quizzes feed the table", () => {
+  it("values a game round at 1 point per 3 right answers, up to 10", () => {
+    expect([0, 2, 3, 8, 9, 30, 300].map(gamePoints)).toEqual([0, 0, 1, 2, 3, 10, 10]);
+  });
+  it("adds a learner's points to their own table and records where they came from", () => {
+    const p = plan();
+    const withG = earnForLearner(p, "a", 3, "g")!, both = earnForLearner(withG, "c", 2, "q")!;
+    const owner = (id: string) => p.groups.find((g) => g.members.includes(id))!.id;
+    const g = (id: string) => both.groups.find((x) => x.id === owner(id))!;
+    expect(score(g("a"))).toBe(3); expect(g("a").parts).toEqual({ t: 0, g: 3, q: 0 });
+    if (owner("a") !== owner("c")) { expect(score(g("c"))).toBe(2); expect(g("c").parts).toEqual({ t: 0, g: 0, q: 2 }); }
+    expect(earnForLearner(p, "nobody", 5, "g")).toBe(p);
+    expect(earnForLearner(null, "a", 5, "g")).toBeNull();
+  });
+});
+
+describe("saving table scores", () => {
+  it("cleans what the teacher's screen sends", () => {
+    const t = cleanTables([{ id: "g1", name: "  Lions ", emoji: "🦁", score: 99999, parts: { t: 1, g: "x", q: 2 }, members: [{ id: "a", name: "Ada" }, { nope: 1 }] }, { name: "no id" }, null]);
+    expect(t).toHaveLength(1);
+    expect(t[0]).toMatchObject({ group_id: "g1", name: "Lions", score: 9999, parts: { t: 1, g: 0, q: 2 }, members: [{ id: "a", name: "Ada" }] });
+    expect(cleanTables("x")).toEqual([]);
+  });
+  it("groups saved rows into sets of tables, newest first, ranked", () => {
+    const row = (plan_id: string, group_id: string, score: number, at: string) => ({ plan_id, group_id, name: group_id, emoji: null, score, parts: { t: score, g: 0, q: 0 }, members: [], updated_at: at });
+    const sets = tableSets([row("old", "g1", 3, "2026-01-01"), row("new", "g1", 5, "2026-01-02"), row("new", "g2", 5, "2026-01-02"), row("new", "g3", 1, "2026-01-02")]);
+    expect(sets.map((s) => s.planId)).toEqual(["new", "old"]);
+    expect(sets[0].tables.map((t) => t.place)).toEqual([1, 1, 3]);
+  });
+});

@@ -10,7 +10,8 @@ import type { Stroke } from "@/lib/whiteboard";
 
 // Each group is also a "table": it has a mascot and a score the teacher awards,
 // shown to everyone as a friendly table-vs-table leaderboard.
-export type Group = { id: string; name: string; members: string[]; emoji?: string; score?: number };
+export type TableParts = { t: number; g: number; q: number }; // points from the teacher, games and quizzes
+export type Group = { id: string; name: string; members: string[]; emoji?: string; score?: number; parts?: TableParts };
 export type GroupPlan = { id: string; task: string; open: boolean; groups: Group[]; names: Record<string, string> };
 type Person = { id: string; name: string };
 
@@ -22,9 +23,23 @@ export const tableLabel = (g: Pick<Group, "name" | "emoji">) => `${g.emoji ? `${
 export const tableScore = (g: Pick<Group, "score">) => g.score ?? 0;
 
 // Give a table points (or take some away); it never goes below zero.
-export function awardTable(plan: GroupPlan, groupId: string, delta: number): GroupPlan {
+export function awardTable(plan: GroupPlan, groupId: string, delta: number, source: keyof TableParts = "t"): GroupPlan {
   if (!plan.groups.some((g) => g.id === groupId)) return plan;
-  return { ...plan, groups: plan.groups.map((g) => (g.id === groupId ? { ...g, score: Math.max(0, Math.min(MAX_TABLE_SCORE, tableScore(g) + Math.round(delta))) } : g)) };
+  return { ...plan, groups: plan.groups.map((g) => {
+    if (g.id !== groupId) return g;
+    const score = Math.max(0, Math.min(MAX_TABLE_SCORE, tableScore(g) + Math.round(delta)));
+    const parts = { t: 0, g: 0, q: 0, ...g.parts }; parts[source] += score - tableScore(g);
+    return { ...g, score, parts };
+  }) };
+}
+// What games and quizzes are worth to a learner's table (lib: kept simple and fair —
+// a quiz answer is 1 point; a game round is 1 point per 3 right answers, up to 10).
+export const GAME_POINTS_MAX = 10;
+export const gamePoints = (correct: number) => Math.max(0, Math.min(GAME_POINTS_MAX, Math.floor((Number(correct) || 0) / 3)));
+// Points earned by one learner go to their table. Returns the plan unchanged if they have no table.
+export function earnForLearner(plan: GroupPlan | null, learner: string, points: number, source: keyof TableParts): GroupPlan | null {
+  const g = plan ? groupOf(plan, learner) : null;
+  return plan && g && points > 0 ? awardTable(plan, g.id, points, source) : plan;
 }
 export function renameTable(plan: GroupPlan, groupId: string, name: string): GroupPlan {
   const n = name.replace(/\s+/g, " ").trim().slice(0, 30);
@@ -82,6 +97,7 @@ export function moveMember(plan: GroupPlan, who: string, toGroup: string): Group
   };
 }
 
+const partOf = (v: unknown) => Math.max(0, Math.min(MAX_TABLE_SCORE, Math.round(Number(v) || 0)));
 export function cleanPlan(v: unknown): GroupPlan | null {
   const r = v as any;
   if (!r || typeof r.id !== "string" || !r.id || !Array.isArray(r.groups)) return null;
@@ -94,7 +110,8 @@ export function cleanPlan(v: unknown): GroupPlan | null {
       .slice(0, MAX_MEMBERS)
       .map((m: string) => { seen.add(m); return m.slice(0, 60); });
     const emoji = typeof g.emoji === "string" ? g.emoji.slice(0, 8) : undefined;
-    groups.push({ id: g.id.slice(0, 20), name: String(g.name ?? "Group").slice(0, 30) || "Group", members, ...(emoji ? { emoji } : {}), score: Math.max(0, Math.min(MAX_TABLE_SCORE, Math.round(Number(g.score) || 0))) });
+    groups.push({ id: g.id.slice(0, 20), name: String(g.name ?? "Group").slice(0, 30) || "Group", members, ...(emoji ? { emoji } : {}), score: Math.max(0, Math.min(MAX_TABLE_SCORE, Math.round(Number(g.score) || 0))),
+      parts: { t: partOf(g.parts?.t), g: partOf(g.parts?.g), q: partOf(g.parts?.q) } });
   }
   if (!groups.length) return null;
   const names: Record<string, string> = {};
