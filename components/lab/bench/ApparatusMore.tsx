@@ -13,7 +13,7 @@ import { instrumentCloseup, InstrumentKit, INSTRUMENT_SIZE } from "@/components/
 
 export const MORE_SIZE: Record<string, [number, number]> = { ...PHYSICS_SIZE, ...CHEMISTRY_SIZE, ...BIOLOGY_SIZE, ...MATHS_SIZE, ...MORE2_SIZE, ...MEASURE_SIZE, ...INSTRUMENT_SIZE };
 export const FRONTS: string[] = [...CHEMISTRY_FRONTS];
-const NO_SHADOW = ["ray-sheet", "ball", "pendulum", "beam", "optical-bench", "ripple-tank", "ph-chart", "vernier", "micrometer", "spring-balance", "half-rule", "sonometer"];
+const NO_SHADOW = ["ray-sheet", "mirror-sheet", "ball", "pendulum", "beam", "optical-bench", "ripple-tank", "ph-chart", "vernier", "micrometer", "spring-balance", "half-rule", "sonometer"];
 export const moreShadow = (kind: string) => !NO_SHADOW.includes(kind) && mathsShadow(kind);
 
 export function More({ it, flowing }: { it: ItemView; flowing?: boolean }): ReactNode {

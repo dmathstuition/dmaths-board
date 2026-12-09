@@ -190,6 +190,10 @@ export const LAB: LabEntry[] = [
     blurb: "Time how fast amylase digests starch in four buffers and find its optimum pH." },
   { slug: "germination", title: "Germination: What Do Seeds Need?", subject: "biology", emoji: "🌱", level: "Year 10 – 11 (IGCSE)", status: "new", practical: true,
     blurb: "Set seeds up in four conditions and find out what they need to germinate." },
+  { slug: "reflection", title: "The Law of Reflection: A Plane Mirror", subject: "physics", emoji: "🪞", level: "Year 10 – 11 (IGCSE)", status: "new", practical: true,
+    blurb: "Shine a ray at a plane mirror at five angles, measure the reflected angle with a protractor and test the law of reflection." },
+  { slug: "latent-heat", title: "Specific Latent Heat of Fusion of Ice", subject: "physics", emoji: "🧊", level: "Year 10 – 11 (IGCSE)", status: "new", practical: true,
+    blurb: "Melt ice with a 50 W heater, weigh the water against a control funnel and find the latent heat of fusion." },
 ];
 
 export function findExperiment(slug: string): LabEntry | undefined {

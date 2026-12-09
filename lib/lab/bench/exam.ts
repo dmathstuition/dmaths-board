@@ -371,6 +371,16 @@ export const EXAM: Record<string, ExamQ[]> = {
     Q("Which tube tested the need for oxygen?", "The tube with boiled water and oil", ["The tube with dry cotton wool", "The tube in the fridge", "The tube in the light"], "Boiling removes dissolved air and oil keeps more out."),
     Q("Why must each tube have the same number of seeds?", "So the results can be compared fairly", ["To use up the seeds", "To make them warmer", "To add light"], "Only one condition should change."),
   ],
+  "reflection": [
+    Q("From where are the angles of incidence and reflection measured?", "From the normal", ["From the mirror's surface", "From the ray box", "From the edge of the paper"], "Both angles are measured between the ray and the normal."),
+    Q("A ray hits a plane mirror at 35° to the normal. What is the angle of reflection?", "35°", ["55°", "70°", "145°"], "The angle of reflection equals the angle of incidence."),
+    Q("How far behind the mirror is the image of an object 30 cm in front of it?", "30 cm", ["15 cm", "60 cm", "It depends on the angle"], "The image is as far behind the mirror as the object is in front."),
+  ],
+  "latent-heat": [
+    Q("Why is there a control funnel with no heater?", "To find the ice that melts from the room's warmth alone", ["To keep the ice cold", "To calibrate the heater", "To measure the temperature"], "Its water must be subtracted from the heater funnel's."),
+    Q("A 50 W heater runs for 300 s. How much energy does it supply?", "15 000 J", ["150 J", "6 J", "1500 J"], "Energy = power × time = 50 × 300."),
+    Q("15 000 J melts 45 g of ice. What is the specific latent heat of fusion?", "About 333 J/g", ["About 0.003 J/g", "About 675 000 J/g", "About 15 J/g"], "L = energy ÷ mass = 15 000 ÷ 45."),
+  ],
 };
 
 export const examFor = (slug: string): ExamQ[] => EXAM[slug] ?? [];

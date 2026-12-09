@@ -9,7 +9,7 @@ const R = (d: number) => (d * Math.PI) / 180;
 
 export const PHYSICS_SIZE: Record<string, [number, number]> = {
   pendulum: [220, 600], stopwatch: [100, 110], "spring-stand": [220, 580], masses: [70, 80], "measuring-cylinder": [80, 345],
-  stone: [60, 40], beam: [860, 230], "mass-hanger": [50, 120], "ray-sheet": [640, 330], "optical-bench": [920, 250],
+  stone: [60, 40], beam: [860, 230], "mass-hanger": [50, 120], "ray-sheet": [640, 330], "mirror-sheet": [640, 330], "optical-bench": [920, 250],
   heating: [240, 380], thermometer: [30, 310], "metal-block": [150, 180], heater: [40, 160], joulemeter: [170, 100],
   "drop-rig": [200, 600], ball: [26, 26], timer: [180, 90], "ripple-tank": [560, 480], "signal-gen": [200, 100],
 };
@@ -114,6 +114,30 @@ export function PhysicsKit({ it }: { it: ItemView }): ReactNode | null {
           {Array.from({ length: n }, (_, k) => <rect key={k} x={-w / 2} y={-14 - k * 12} width={w} height={11} rx={2} fill={p.big ? "url(#bl-metal)" : "url(#bl-brass)"} />)}
           <rect x={-w / 2 - 2} y={-4} width={w + 4} height={4} rx={2} fill="#475569" />
           <text x={0} y={-20 - n * 12} textAnchor="middle" fontSize={11} fontWeight={900} fill="#fff">{p.text}</text>
+        </g>
+      );
+    }
+    case "mirror-sheet": {
+      const P = { x: 0, y: -110 }, on = !!p.on, i = Number(p.i ?? 0), r = Number(p.r ?? i);
+      const S = { x: P.x - 150 * Math.sin(R(i)), y: P.y - 150 * Math.cos(R(i)) }, E = { x: P.x + 150 * Math.sin(R(r)), y: P.y - 150 * Math.cos(R(r)) };
+      return (
+        <g>
+          <rect x={-320} y={-330} width={640} height={330} rx={4} fill="#FBFBF7" />
+          <rect x={-190} y={P.y} width={380} height={9} fill="#CBD5E1" stroke="#64748B" />
+          <line x1={-190} y1={P.y} x2={190} y2={P.y} stroke="#0F172A" strokeWidth={2.5} />
+          {Array.from({ length: 24 }, (_, k) => <line key={k} x1={-185 + k * 16} y1={P.y + 9} x2={-193 + k * 16} y2={P.y + 20} stroke="#94A3B8" />)}
+          <line x1={P.x} y1={-325} x2={P.x} y2={P.y} stroke="#334155" strokeDasharray="6 5" strokeWidth={1.2} />
+          <text x={P.x + 6} y={-318} fontSize={10} fill="#334155">normal</text>
+          {Array.from({ length: 19 }, (_, k) => { const a = R(k * 10 - 90); return <line key={k} x1={P.x + 54 * Math.sin(a)} y1={P.y - 54 * Math.cos(a)} x2={P.x + 60 * Math.sin(a)} y2={P.y - 60 * Math.cos(a)} stroke="#94A3B8" />; })}
+          {on && <>
+            <line x1={S.x} y1={S.y} x2={P.x} y2={P.y} stroke="#F59E0B" strokeWidth={3.5} />
+            <line x1={P.x} y1={P.y} x2={E.x} y2={E.y} stroke="#F59E0B" strokeWidth={3.5} />
+          </>}
+          <g transform={`translate(${S.x},${S.y}) rotate(${-i})`}>
+            <rect x={-20} y={-44} width={40} height={50} rx={5} fill="#1F2937" />
+            <rect x={-6} y={4} width={12} height={4} fill={on ? "#FDE68A" : "#475569"} />
+          </g>
+          <text x={-310} y={-12} fontSize={11} fontWeight={700} fill="#64748B">i = {on ? `${i}°` : "—"}</text>
         </g>
       );
     }
@@ -321,6 +345,27 @@ export function physicsCloseup(it: ItemView): Zoom | null {
       const T = Number(p.T ?? 20);
       return { anchor: { x: it.x + 30, y: it.y + thermoY(-140, T) }, title: "Close-up · the thermometer (°C)",
         draw: (cx, cy, r) => <ScaleZoom cx={cx} cy={cy} r={r} value={T} perUnit={18} minor={0.5} label={5} lo={-10} hi={110} liquid="#DC2626" unit="°C" /> };
+    }
+    case "mirror-sheet": {
+      if (!p.on) return null;
+      const i = Number(p.i ?? 10), r = Number(p.r ?? i);
+      return { anchor: { x: it.x, y: it.y - 110 }, title: "Close-up · the protractor above the mirror",
+        draw: (cx, cy) => {
+          const ox = cx, oy = cy + 90, RR = 190;
+          return (
+            <g>
+              <rect x={cx - 150} y={cy - 130} width={300} height={oy - cy + 130} fill="#FBFBF7" />
+              <rect x={cx - 150} y={oy} width={300} height={22} fill="#CBD5E1" />
+              <line x1={cx - 150} y1={oy} x2={cx + 150} y2={oy} stroke="#0F172A" strokeWidth={3} />
+              <line x1={ox} y1={cy - 130} x2={ox} y2={oy} stroke="#334155" strokeDasharray="8 6" strokeWidth={1.5} />
+              {Array.from({ length: 71 }, (_, d) => { const a = R(d - 35), l = d % 10 ? (d % 5 ? 8 : 13) : 20; const ang = Math.abs(d - 35);
+                return <g key={d}><line x1={ox + RR * Math.sin(a)} y1={oy - RR * Math.cos(a)} x2={ox + (RR - l) * Math.sin(a)} y2={oy - (RR - l) * Math.cos(a)} stroke="#0F172A" strokeWidth={d % 5 ? 1 : 1.8} />
+                  {ang % 10 === 0 && ang > 0 && <text x={ox + (RR - 34) * Math.sin(a)} y={oy - (RR - 34) * Math.cos(a) + 5} textAnchor="middle" fontSize={13} fontWeight={800} fill="#0F172A">{ang}</text>}</g>; })}
+              <line x1={ox} y1={oy} x2={ox - 170 * Math.sin(R(i))} y2={oy - 170 * Math.cos(R(i))} stroke="#F59E0B" strokeWidth={4} />
+              <line x1={ox} y1={oy} x2={ox + 170 * Math.sin(R(r))} y2={oy - 170 * Math.cos(R(r))} stroke="#F59E0B" strokeWidth={4} />
+            </g>
+          );
+        } };
     }
     case "ray-sheet": {
       if (!p.on) return null;

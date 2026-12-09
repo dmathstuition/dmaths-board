@@ -147,4 +147,78 @@ export const thermistor: Practical<Th> = {
   conclusion: (s) => `The resistance of this (NTC) thermistor fell from about ${Math.round(thR(s, 20))} Ω at 20 °C to ${Math.round(thR(s, 80))} Ω at 80 °C: more charge carriers are freed as it warms, so more current flows. That makes it a good temperature sensor.`,
 };
 
-export const IGCSE_PHYSICS: Practical[] = [densityLiquid, seriesParallel, radiation, thermistor];
+// ── The law of reflection: a ray and a plane mirror ───────────────────────
+type Rl = { on: boolean; i: number; off: number[] };
+const RL_I = [20, 30, 40, 50, 60];
+const rAt = (s: Rl, i: number) => i + s.off[Math.max(0, RL_I.indexOf(i))];
+const rlPts = (v: Record<string, string>) => RL_I.map((i, k) => [i, got(v, `r${k}`)] as [number, number]).filter((p) => Number.isFinite(p[1]));
+export const reflection: Practical<Rl> = {
+  slug: "reflection", title: "The law of reflection: a plane mirror", subject: "physics",
+  aim: "Shine a ray at a plane mirror at different angles, measure the angle of reflection each time, and find the relationship with the angle of incidence.",
+  safety: ["The ray box gets hot — hold it by its handle.", "Don't shine the ray into anyone's eyes."],
+  init: (r) => ({ on: false, i: 0, off: RL_I.map(() => [-1, 0, 0, 0, 1][Math.floor(r() * 5)]) }),
+  layout: (s) => [{ id: "sheet", kind: "mirror-sheet", x: 700, y: BENCH, label: "Ray box and plane mirror on paper — seen from above", props: { on: s.on, i: s.i, r: s.i ? rAt(s, s.i) : 0 } }],
+  steps: [
+    { id: "on", group: "Set up", title: "Switch on the ray box", how: "The mirror is drawn round on the paper, with a normal (the dashed line) at right angles to it where the ray will hit.", action: { type: "tap", item: "sheet", label: "Switch on the ray box" }, apply: (s) => ({ ...s, on: true, i: 20 }) },
+    ...RL_I.flatMap((i, k): Step<Rl>[] => [
+      { id: `i${k}`, group: k === 0 ? "Take readings" : undefined, title: `Set the angle of incidence to ${i}°`, how: "Turn the ray box so the incident ray makes this angle with the normal — measure from the normal, not from the mirror.",
+        action: { type: "set", item: "sheet", label: "Angle of incidence", min: 0, max: 80, step: 1, unit: "°", target: i, tolerance: 0.5, start: 20 }, apply: (s, v) => ({ ...s, i: v ?? i }) },
+      { id: `r${k}`, title: `Measure the angle of reflection (i = ${i}°)`, how: "Read the protractor where the reflected ray crosses it — the angle from the normal, to the nearest degree.", magnify: "sheet", magnifyAt: { x: 1180, y: 260 },
+        action: { type: "record", fields: [numField<Rl>(`r${k}`, `Angle of reflection at ${i}°`, "°", (s) => rAt(s, i), within(1.5), "Measure from the normal (the dashed line), not from the mirror's surface.", 0)] } },
+    ]),
+    { id: "law", group: "Conclusion", title: "What do you find?", how: "Compare each i with its r.",
+      action: { type: "record", fields: [
+        pickField<Rl>("law", "The angle of reflection is", ["equal to the angle of incidence", "bigger than the angle of incidence", "smaller than the angle of incidence"], "equal to the angle of incidence", "Look down your two columns."),
+        pickField<Rl>("plane", "The incident ray, the reflected ray and the normal", ["all lie in the same plane", "are at right angles to each other", "never meet"], "all lie in the same plane", "They are all flat on the paper."),
+        pickField<Rl>("img", "The image in a plane mirror is", ["virtual, the same size, as far behind the mirror as the object is in front", "real and magnified", "upside down and smaller"], "virtual, the same size, as far behind the mirror as the object is in front", "You can't catch it on a screen."),
+      ] } },
+  ],
+  results: (_s, v) => [{ title: "Results", columns: ["Angle of incidence i / °", "Angle of reflection r / °"], rows: RL_I.map((i, k) => [String(i), v[`r${k}`] ?? "—"]) }],
+  graph: (_s, v) => { const points = rlPts(v); return points.length ? { title: "Angle of reflection against angle of incidence", x: "i / °", y: "r / °", points, line: points.length > 1 ? [[0, 0], [70, 70]] : undefined } : null; },
+  conclusion: () => "The angle of reflection equals the angle of incidence (r = i), both measured from the normal, and the incident ray, reflected ray and normal all lie in the same plane. Your points fall on the straight line r = i, apart from small reading errors.",
+};
+
+// ── Specific latent heat of fusion of ice ─────────────────────────────────
+type Lh = { Lf: number; amb: number; on: boolean; min: number };
+const LH_P = 50, LH_MIN = 5;
+const meltedHeater = (s: Lh, min = s.min) => round((LH_P * min * 60) / s.Lf + s.amb * min, 1);
+const meltedControl = (s: Lh, min = s.min) => round(s.amb * min, 1);
+export const latentHeat: Practical<Lh> = {
+  slug: "latent-heat", title: "Specific latent heat of fusion of ice", subject: "physics",
+  aim: "Melt ice with an electric heater for five minutes, measure the water collected and the energy supplied, and find the specific latent heat of fusion of ice.",
+  safety: ["Keep the electrical connections dry and away from the melted water.", "Switch the heater off before handling the funnel."],
+  init: (r) => ({ Lf: between(r, 322, 346, 0), amb: between(r, 0.3, 0.7, 2), on: false, min: 0 }),
+  layout: (s) => [
+    { id: "psu", kind: "power-supply", x: 160, y: BENCH, label: "Power supply (50 W heater)", props: { on: s.on, volts: s.on ? 12 : 0 } },
+    { id: "iceH", kind: "beaker", x: 430, y: BENCH, label: "Funnel: crushed ice + heater", props: { vol: 0, max: 250, sediment: "#BAE6FD" } },
+    { id: "balH", kind: "balance", x: 690, y: BENCH, label: "Balance: water from the heater funnel", props: { reading: meltedHeater(s) } },
+    { id: "iceC", kind: "beaker", x: 950, y: BENCH, label: "Control funnel: ice, no heater", props: { vol: 0, max: 250, sediment: "#BAE6FD" } },
+    { id: "balC", kind: "balance", x: 1210, y: BENCH, label: "Balance: water from the control", props: { reading: meltedControl(s) } },
+    { id: "joule", kind: "dial-meter", x: 560, y: SHELF, label: "Energy meter (kJ)", props: { value: round((LH_P * s.min * 60) / 1000, 2), max: 20, unit: "kJ", major: 2, minor: 0.5, every: 4 } },
+    { id: "watch", kind: "stopwatch", x: 1230, y: SHELF, label: "Stopwatch", props: { t: s.min * 60 } },
+  ],
+  steps: [
+    { id: "on", group: "Heat the ice", title: "Switch on the heater and start the stopwatch", how: "Both funnels hold the same amount of crushed ice at 0 °C. The control has no heater — it shows how much ice melts just from the warm room.", action: { type: "tap", item: "psu", label: "Switch on the heater" }, apply: (s) => ({ ...s, on: true, min: 0 }) },
+    { id: "wait", title: "Leave it for 5 minutes", how: "Water drips from each funnel into its beaker.", action: { type: "wait", label: "Wait 5 minutes", minutes: LH_MIN }, tick: (s, sec) => ({ ...s, min: Math.min(LH_MIN, s.min + sec * 1.5) }), finished: (s) => s.min >= LH_MIN, note: () => "Much more water has come from the heated funnel." },
+    { id: "off", title: "Switch the heater off", how: "Let the last drops fall, then read everything.", action: { type: "tap", item: "psu", label: "Switch off the heater" }, apply: (s) => ({ ...s, on: false }) },
+    { id: "E", group: "Readings", title: "Read the energy meter", how: "Energy supplied = power × time (50 W × 300 s), shown in kilojoules.", magnify: "joule",
+      action: { type: "record", fields: [numField<Lh>("E", "Energy supplied", "kJ", () => (LH_P * LH_MIN * 60) / 1000, within(0.3), "Read where the pointer is on the energy scale.", 1)] } },
+    { id: "mH", title: "Weigh the water from the heated funnel", how: "Copy the balance reading.", magnify: "balH",
+      action: { type: "record", fields: [numField<Lh>("mH", "Water (heater funnel)", "g", (s) => meltedHeater(s, LH_MIN), within(0.1), "Copy the balance display.", 1)] } },
+    { id: "mC", title: "Weigh the water from the control funnel", how: "Copy the balance reading.", magnify: "balC",
+      action: { type: "record", fields: [numField<Lh>("mC", "Water (control funnel)", "g", (s) => meltedControl(s, LH_MIN), within(0.1), "Copy the balance display.", 1)] } },
+    { id: "m", group: "Calculate", title: "Work out the mass melted by the heater", how: "Subtract the control, which melted without the heater.",
+      action: { type: "record", fields: [numField<Lh>("m", "Mass melted by the heater", "g", (_s, v) => got(v, "mH") - got(v, "mC"), within(0.15), "Heater funnel minus control funnel.", 1)] } },
+    { id: "L", title: "Work out the specific latent heat of fusion", how: "L = energy ÷ mass, in joules per gram (multiply kJ by 1000).",
+      action: { type: "record", fields: [numField<Lh>("L", "Specific latent heat of fusion", "J/g", (_s, v) => (got(v, "E") * 1000) / got(v, "m"), within(6, 0.04), "Energy in joules ÷ mass in grams.", 0)] } },
+    { id: "why", group: "Conclusion", title: "Explain the method", how: "Think about what the control funnel is for.",
+      action: { type: "record", fields: [
+        pickField<Lh>("ctl", "The control funnel measures", ["ice that melts from the warm room, not the heater", "the heater's power", "the temperature of the ice"], "ice that melts from the warm room, not the heater", "It has no heater."),
+        pickField<Lh>("lat", "Specific latent heat of fusion is the energy to", ["change 1 kg of ice at 0 °C into water at 0 °C", "raise 1 kg of water by 1 °C", "boil 1 kg of water"], "change 1 kg of ice at 0 °C into water at 0 °C", "The temperature doesn't change while the ice melts."),
+      ] } },
+  ],
+  results: (_s, v) => [{ title: "Results", columns: ["", "Value"], rows: [["Energy supplied / kJ", v.E ?? "—"], ["Water, heater funnel / g", v.mH ?? "—"], ["Water, control funnel / g", v.mC ?? "—"], ["Mass melted by heater / g", v.m ?? "—"], ["Latent heat L / J per g", v.L ?? "—"]] }],
+  conclusion: (s, v) => `The specific latent heat of fusion of ice came out as ${v.L ?? "…"} J/g (true value ${fix(s.Lf, 0)} J/g, about 334 J/g in the data book). The energy breaks the bonds holding the ice together, so the temperature stays at 0 °C while it melts. Results can be a little off because heat also comes in from the room (the control corrects for this).`,
+};
+
+export const IGCSE_PHYSICS: Practical[] = [densityLiquid, seriesParallel, radiation, thermistor, reflection, latentHeat];

@@ -1142,6 +1142,35 @@ export const GUIDES: Record<string, LabGuide> = {
     ],
     conclusion: "Seeds need water, oxygen and a suitable temperature to germinate. They do not need light.",
   },
+  "reflection": {
+    aim: "Test the law of reflection with a plane mirror.",
+    steps: [
+      "Switch on the ray box and set the angle of incidence to twenty degrees.",
+      "Read the angle of reflection from the protractor, measuring from the normal.",
+      "Repeat at thirty, forty, fifty and sixty degrees.",
+      "Compare each pair of angles.",
+    ],
+    tips: [
+      "Always measure from the normal, the dashed line, not from the mirror.",
+      "Use a sharp thin ray so the angle is easy to read.",
+    ],
+    conclusion: "The angle of reflection equals the angle of incidence, and the incident ray, reflected ray and normal lie in one plane.",
+  },
+  "latent-heat": {
+    aim: "Find the specific latent heat of fusion of ice.",
+    steps: [
+      "Switch on the fifty watt heater under the crushed ice and start the stopwatch.",
+      "After five minutes switch off and read the energy meter.",
+      "Weigh the water from the heater funnel and from the control funnel.",
+      "Subtract the control to find the mass the heater melted.",
+      "Divide the energy in joules by that mass in grams.",
+    ],
+    tips: [
+      "The control funnel shows how much ice melts from the warm room alone.",
+      "Use ice at zero degrees, with no water at the start.",
+    ],
+    conclusion: "The latent heat of fusion of ice is about three hundred and thirty four joules per gram. The temperature stays at zero degrees while the ice melts.",
+  },
 };
 
 export const guideFor = (slug: string): LabGuide | null => GUIDES[slug] ?? null;

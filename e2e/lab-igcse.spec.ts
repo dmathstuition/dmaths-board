@@ -7,7 +7,7 @@ const SHOTS = process.env.LAB_SHOTS; // a folder: a screenshot of each bench par
 const TILES = [
   "Density of a Liquid", "Resistors in Series and Parallel", "Absorbing Radiation: Matt Black or Shiny", "A Thermistor: Resistance and Temperature",
   "Displacement: Metals in Copper Sulfate", "Testing for Gases", "Rusting: What Does Iron Need?", "Energy from Fuels", "Solubility Curve of Potassium Nitrate",
-  "Catalase: Liver and Hydrogen Peroxide", "Vitamin C in Fruit Juice", "Diffusion in Agar Cubes", "Amylase and pH", "Germination: What Do Seeds Need?",
+  "The Law of Reflection: A Plane Mirror", "Specific Latent Heat of Fusion of Ice", "Catalase: Liver and Hydrogen Peroxide", "Vitamin C in Fruit Juice", "Diffusion in Agar Cubes", "Amylase and pH", "Germination: What Do Seeds Need?",
 ];
 
 for (const tile of TILES) {
