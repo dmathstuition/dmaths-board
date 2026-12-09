@@ -194,6 +194,10 @@ export const LAB: LabEntry[] = [
     blurb: "Shine a ray at a plane mirror at five angles, measure the reflected angle with a protractor and test the law of reflection." },
   { slug: "latent-heat", title: "Specific Latent Heat of Fusion of Ice", subject: "physics", emoji: "🧊", level: "Year 10 – 11 (IGCSE)", status: "new", practical: true,
     blurb: "Melt ice with a 50 W heater, weigh the water against a control funnel and find the latent heat of fusion." },
+  { slug: "ramp-motion", title: "Motion Down a Ramp: Speed and Acceleration", subject: "physics", emoji: "🛝", level: "Year 10 – 11 (IGCSE)", status: "new", practical: true,
+    blurb: "Release a trolley from five distances up a ramp, time it to a light gate and find its speed and acceleration." },
+  { slug: "energy-food", title: "Energy in Food: Burning a Peanut", subject: "biology", emoji: "🥜", level: "Year 10 – 11 (IGCSE)", status: "new", practical: true,
+    blurb: "Burn a peanut and a cracker under a tube of water and use the temperature rise to find the energy in each per gram." },
 ];
 
 export function findExperiment(slug: string): LabEntry | undefined {

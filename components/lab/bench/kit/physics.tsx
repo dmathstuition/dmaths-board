@@ -9,7 +9,7 @@ const R = (d: number) => (d * Math.PI) / 180;
 
 export const PHYSICS_SIZE: Record<string, [number, number]> = {
   pendulum: [220, 600], stopwatch: [100, 110], "spring-stand": [220, 580], masses: [70, 80], "measuring-cylinder": [80, 345],
-  stone: [60, 40], beam: [860, 230], "mass-hanger": [50, 120], "ray-sheet": [640, 330], "mirror-sheet": [640, 330], "optical-bench": [920, 250],
+  stone: [60, 40], beam: [860, 230], "mass-hanger": [50, 120], "ray-sheet": [640, 330], "mirror-sheet": [640, 330], ramp: [640, 260], "optical-bench": [920, 250],
   heating: [240, 380], thermometer: [30, 310], "metal-block": [150, 180], heater: [40, 160], joulemeter: [170, 100],
   "drop-rig": [200, 600], ball: [26, 26], timer: [180, 90], "ripple-tank": [560, 480], "signal-gen": [200, 100],
 };
@@ -114,6 +114,28 @@ export function PhysicsKit({ it }: { it: ItemView }): ReactNode | null {
           {Array.from({ length: n }, (_, k) => <rect key={k} x={-w / 2} y={-14 - k * 12} width={w} height={11} rx={2} fill={p.big ? "url(#bl-metal)" : "url(#bl-brass)"} />)}
           <rect x={-w / 2 - 2} y={-4} width={w + 4} height={4} rx={2} fill="#475569" />
           <text x={0} y={-20 - n * 12} textAnchor="middle" fontSize={11} fontWeight={900} fill="#fff">{p.text}</text>
+        </g>
+      );
+    }
+    case "ramp": {
+      const d = Number(p.d ?? 100), prog = Number(p.prog ?? 0), f = (d / 100) * (1 - Math.max(0, Math.min(1, prog)));
+      const X0 = 280, XL = -280, Y0 = -30, YL = -210, ang = (Math.atan2(Y0 - YL, X0 - XL) * 180) / Math.PI;
+      const at = (frac: number) => ({ x: X0 + (XL - X0) * frac, y: Y0 + (YL - Y0) * frac });
+      const T = at(f);
+      return (
+        <g>
+          <path d={`M${XL - 30},${Y0} L${X0 + 50},${Y0} L${X0 + 50},${Y0 + 10} L${XL - 30},${Y0 + 10} Z`} fill="#CBD5E1" />
+          <path d={`M${XL},${YL} L${X0},${Y0} L${XL},${Y0} Z`} fill="#E7D3A6" stroke="#B89B5C" strokeWidth={2} />
+          <line x1={XL} y1={YL} x2={X0} y2={Y0} stroke="#8B6B2E" strokeWidth={4} />
+          {[0, 0.2, 0.4, 0.6, 0.8, 1].map((q) => { const a = at(q); return <g key={q}><line x1={a.x} y1={a.y} x2={a.x} y2={a.y - 14} stroke="#475569" strokeWidth={1.5} /><text x={a.x} y={a.y - 18} textAnchor="middle" fontSize={9} fontWeight={800} fill="#334155">{Math.round(q * 100)}</text></g>; })}
+          <g transform={`translate(${X0 + 12},${Y0})`}><rect x={-4} y={-70} width={8} height={70} fill="#475569" /><rect x={-16} y={-72} width={32} height={10} rx={3} fill="#1F2937" /><circle cx={0} cy={-67} r={2.5} fill="#EF4444" /></g>
+          <text x={X0 + 12} y={Y0 + 28} textAnchor="middle" fontSize={9} fontWeight={800} fill="#475569">light gate</text>
+          <g transform={`translate(${T.x},${T.y}) rotate(${ang})`}>
+            <rect x={-26} y={-22} width={52} height={16} rx={3} fill="#2563EB" stroke="#1E3A8A" />
+            <rect x={-6} y={-30} width={12} height={9} fill="#F59E0B" />
+            <circle cx={-15} cy={-3} r={5} fill="#111827" /><circle cx={15} cy={-3} r={5} fill="#111827" />
+          </g>
+          <text x={-300} y={-6} fontSize={10} fontWeight={700} fill="#64748B">start: {d} cm from the light gate</text>
         </g>
       );
     }

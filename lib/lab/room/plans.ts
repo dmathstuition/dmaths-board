@@ -80,6 +80,8 @@ export const NEEDS: Record<string, { subject: LabSubject; needs: string[] }> = {
   "germination": { subject: "biology", needs: ["Germination tray", "Seed germination apparatus", "Seeds", "Measuring cylinder", "Test tube"] },
   "reflection": { subject: "physics", needs: ["Plane mirror", "Ray box", "Protractor", "Optical pins", "Pin board"] },
   "latent-heat": { subject: "physics", needs: ["Latent heat apparatus", "Electric heater", "Electrical energy meter", "Electronic weighing balance", "Stopwatch"] },
+  "ramp-motion": { subject: "physics", needs: ["Dynamics trolley", "Runway", "Metre rule", "Stopwatch", "Photogate sensor"] },
+  "energy-food": { subject: "biology", needs: ["Food samples", "Test tube", "Test tube holder", "Bunsen burner", "Thermometer", "Digital weighing balance", "Measuring cylinder"] },
 };
 
 export type Plan = { title: string; aim: string; method: string[]; independent: string; dependent: string; controls: string; picked: string[]; target: string | null };

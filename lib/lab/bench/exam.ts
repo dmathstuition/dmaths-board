@@ -381,6 +381,16 @@ export const EXAM: Record<string, ExamQ[]> = {
     Q("A 50 W heater runs for 300 s. How much energy does it supply?", "15 000 J", ["150 J", "6 J", "1500 J"], "Energy = power × time = 50 × 300."),
     Q("15 000 J melts 45 g of ice. What is the specific latent heat of fusion?", "About 333 J/g", ["About 0.003 J/g", "About 675 000 J/g", "About 15 J/g"], "L = energy ÷ mass = 15 000 ÷ 45."),
   ],
+  "ramp-motion": [
+    Q("Why release the trolley without pushing it?", "So it starts from rest", ["So it goes faster", "So it stays cool", "So the ramp is level"], "The equation s = ½at² assumes the starting speed is zero."),
+    Q("A trolley starts from rest and travels 1.0 m in 2.0 s. What is its acceleration?", "0.5 m/s²", ["2.0 m/s²", "0.25 m/s²", "1.0 m/s²"], "a = 2s ÷ t² = 2 × 1.0 ÷ 4.0."),
+    Q("How can the timing be made more reliable?", "Repeat each run and take the mean", ["Use a heavier trolley", "Release it from a higher place only", "Time it by eye once"], "Repeats reduce random errors."),
+  ],
+  "energy-food": [
+    Q("Why is the energy measured lower than the true value?", "Much of the heat warms the air and the tube, not the water", ["The water absorbs too much", "The thermometer adds heat", "The food has no energy"], "Heat is lost to the surroundings."),
+    Q("The water (50 g) rises by 20 °C. How much energy did it gain? (4.18 J/g/°C)", "4180 J", ["418 J", "1000 J", "209 J"], "50 × 4.18 × 20 = 4180 J."),
+    Q("How could you improve the experiment?", "Shield the flame from draughts and keep the food close to the tube", ["Use less water and burn more food in the open", "Burn the food further away", "Use a bigger tube"], "Less heat lost means a result closer to the true value."),
+  ],
 };
 
 export const examFor = (slug: string): ExamQ[] => EXAM[slug] ?? [];

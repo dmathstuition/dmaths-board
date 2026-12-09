@@ -1171,6 +1171,36 @@ export const GUIDES: Record<string, LabGuide> = {
     ],
     conclusion: "The latent heat of fusion of ice is about three hundred and thirty four joules per gram. The temperature stays at zero degrees while the ice melts.",
   },
+  "ramp-motion": {
+    aim: "Find the speed and acceleration of a trolley on a ramp.",
+    steps: [
+      "Place the trolley twenty centimetres from the light gate and release it without pushing.",
+      "Record the time to reach the gate.",
+      "Repeat at forty, sixty, eighty and one hundred centimetres.",
+      "Work out the average speed over the whole run.",
+      "Work out the acceleration from distance equals half a t squared.",
+    ],
+    tips: [
+      "Release the trolley cleanly so it starts from rest.",
+      "Repeat each run and take a mean time if you can.",
+    ],
+    conclusion: "The trolley accelerates steadily. A graph of distance against time squared is a straight line through the origin whose gradient is half the acceleration.",
+  },
+  "energy-food": {
+    aim: "Find how much energy there is in a food.",
+    steps: [
+      "Read the starting temperature of fifty cubic centimetres of water and the mass of the food.",
+      "Light the food and hold it under the tube until it stops burning.",
+      "Read the highest temperature and the mass left.",
+      "Work out the energy with fifty times four point one eight times the temperature rise, then divide by a thousand for kilojoules.",
+      "Divide by the mass of food burnt to get kilojoules per gram.",
+    ],
+    tips: [
+      "Keep the food close under the tube to lose less heat.",
+      "Stir the water gently with the thermometer.",
+    ],
+    conclusion: "Your results are lower than the true values because much of the heat is lost to the air. Fatty foods like nuts release more energy per gram.",
+  },
 };
 
 export const guideFor = (slug: string): LabGuide | null => GUIDES[slug] ?? null;

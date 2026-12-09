@@ -1,6 +1,6 @@
 // IGCSE physics practicals (Cambridge 0625 / Edexcel / AQA style), on the lab bench:
 // density of a liquid, resistors in series and parallel, absorbing radiation, and a thermistor.
-import { BENCH, SHELF, between, fix, round, type Practical, type Step } from "@/lib/lab/bench/types";
+import { BENCH, SHELF, between, fitLine, fix, round, type Practical, type Step } from "@/lib/lab/bench/types";
 import { got, numField, pickField, within } from "@/lib/lab/bench/igcseKit";
 
 // ── Density of a liquid ────────────────────────────────────────────────────
@@ -221,4 +221,42 @@ export const latentHeat: Practical<Lh> = {
   conclusion: (s, v) => `The specific latent heat of fusion of ice came out as ${v.L ?? "…"} J/g (true value ${fix(s.Lf, 0)} J/g, about 334 J/g in the data book). The energy breaks the bonds holding the ice together, so the temperature stays at 0 °C while it melts. Results can be a little off because heat also comes in from the room (the control corrects for this).`,
 };
 
-export const IGCSE_PHYSICS: Practical[] = [densityLiquid, seriesParallel, radiation, thermistor, reflection, latentHeat];
+// ── Motion down a ramp: speed and acceleration ────────────────────────────
+type Rm = { a: number; noise: number[]; d: number; prog: number };
+const RM_D = [20, 40, 60, 80, 100];
+const rmT = (s: Rm, d: number) => round(Math.sqrt((2 * d) / 100 / s.a) + s.noise[Math.max(0, RM_D.indexOf(d))], 2);
+const rmPts = (v: Record<string, string>) => RM_D.map((d, k) => [got(v, `t${k}`) ** 2, d / 100] as [number, number]).filter((p) => Number.isFinite(p[0]) && p[0] > 0);
+export const rampMotion: Practical<Rm> = {
+  slug: "ramp-motion", title: "Motion down a ramp: speed and acceleration", subject: "physics",
+  aim: "Release a trolley from rest at five distances up a ramp, time it to the light gate, and find its average speed and acceleration.",
+  safety: ["Catch the trolley at the bottom — it can fall off the bench.", "Keep fingers clear of the wheels."],
+  init: (r) => ({ a: between(r, 0.42, 0.62, 3), noise: RM_D.map(() => between(r, -0.03, 0.03, 2)), d: 20, prog: 0 }),
+  layout: (s) => [
+    { id: "ramp", kind: "ramp", x: 640, y: BENCH, label: "Ramp, trolley and light gate", props: { d: s.d, prog: s.prog } },
+    { id: "watch", kind: "stopwatch", x: 1240, y: SHELF, label: "Light-gate timer", props: { t: s.prog * rmT(s, s.d) } },
+  ],
+  steps: [
+    ...RM_D.flatMap((d, k): Step<Rm>[] => [
+      { id: `d${k}`, group: k === 0 ? "Time the trolley" : undefined, title: `Place the trolley ${d} cm from the light gate`, how: "Measure along the ramp with the metre rule. Hold the trolley still.",
+        action: { type: "set", item: "ramp", label: "Starting distance", min: 20, max: 100, step: 20, unit: "cm", target: d, tolerance: 0, start: 20 }, apply: (s, v) => ({ ...s, d: v ?? d, prog: 0 }) },
+      { id: `go${k}`, title: "Release it — don't push", how: "Let go cleanly, so it starts from rest. The timer starts when it is released and stops at the gate.", action: { type: "wait", label: "Release the trolley", minutes: 0 },
+        apply: (s) => ({ ...s, prog: 0 }), tick: (s, sec) => ({ ...s, prog: Math.min(1, s.prog + sec * 0.4) }), finished: (s) => s.prog >= 1 },
+      { id: `t${k}`, title: `Record the time for ${d} cm`, how: "Read the timer, to the nearest 0.01 s.", magnify: "watch",
+        action: { type: "record", fields: [numField<Rm>(`t${k}`, `Time for ${d} cm`, "s", (s) => rmT(s, d), within(0.05), "Read the timer display.", 2)] } },
+    ]),
+    { id: "v", group: "Calculate", title: "Work out the average speed over the whole 100 cm", how: "Average speed = distance ÷ time, in m/s (100 cm = 1.00 m).",
+      action: { type: "record", fields: [numField<Rm>("v", "Average speed over 100 cm", "m/s", (_s, v) => 1 / got(v, "t4"), within(0.02, 0.05), "Distance in metres ÷ the time for 100 cm.", 2)] } },
+    { id: "a", title: "Work out the acceleration", how: "From rest, s = ½at², so a = 2s ÷ t². Use the 100 cm run, or the gradient of s against t².",
+      action: { type: "record", fields: [numField<Rm>("a", "Acceleration", "m/s²", (_s, v) => { const pts = rmPts(v); return pts.length > 1 ? 2 * fitLine(pts, true).m : NaN; }, within(0.03, 0.12), "a = 2s ÷ t² (s in metres). Using all your runs: 2 × the gradient of s against t².", 2)] } },
+    { id: "why", group: "Conclusion", title: "What does the trolley do?", how: "Think about the speed as it moves.",
+      action: { type: "record", fields: [
+        pickField<Rm>("acc", "Going down the ramp the trolley's speed", ["increases steadily (it accelerates)", "stays constant", "decreases"], "increases steadily (it accelerates)", "It takes less and less time per 20 cm."),
+        pickField<Rm>("fair", "To make the timing more accurate you should", ["repeat each run and take the mean", "push the trolley harder", "use a longer ramp only"], "repeat each run and take the mean", "Repeats reduce the effect of random errors."),
+      ] } },
+  ],
+  results: (_s, v) => [{ title: "Results", columns: ["Distance s / m", "Time t / s", "t² / s²"], rows: RM_D.map((d, k) => { const t = got(v, `t${k}`); return [fix(d / 100, 2), Number.isFinite(t) ? fix(t, 2) : "—", Number.isFinite(t) ? fix(t * t, 2) : "—"]; }) }],
+  graph: (_s, v) => { const points = rmPts(v); if (!points.length) return null; const { m } = fitLine(points, true), x = Math.max(...points.map((p) => p[0])); return { title: "Distance against time squared", x: "t² / s²", y: "distance s / m", points, line: points.length > 1 ? [[0, 0], [x, x * m]] : undefined }; },
+  conclusion: (s, v) => `The trolley speeds up steadily: the time for each extra 20 cm gets shorter. Starting from rest, s = ½at², so s against t² is a straight line through the origin with gradient a/2. Its acceleration was ${v.a ?? "…"} m/s² (true value ${fix(s.a, 2)} m/s²). A steeper ramp would give a bigger acceleration.`,
+};
+
+export const IGCSE_PHYSICS: Practical[] = [densityLiquid, seriesParallel, radiation, thermistor, reflection, latentHeat, rampMotion];

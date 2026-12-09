@@ -174,4 +174,45 @@ export const germination: Practical<Ge> = {
   conclusion: () => "Only the seeds with water, oxygen and a suitable (warm) temperature germinated. Water softens the seed coat and activates the enzymes; oxygen is needed for respiration to release energy; warmth lets the enzymes work. Light isn't needed — seeds germinate underground.",
 };
 
-export const IGCSE_BIOLOGY: Practical[] = [catalase, vitaminC, diffusionCubes, amylasePh, germination];
+// ── Energy in food: burning a peanut and a cracker ────────────────────────
+type Ef = { eff: number; T0: number; burnt: [number, number]; m0: [number, number]; i: 0 | 1; lit: boolean; prog: number };
+const FOODS = [{ n: "peanut", E: 24 }, { n: "cracker", E: 17 }];
+const efDT = (s: Ef, i: number) => round((s.eff * FOODS[i].E * 1000 * s.burnt[i]) / (50 * 4.18), 1);
+const efT = (s: Ef) => round(s.T0 + efDT(s, s.i) * s.prog, 1);
+const efM = (s: Ef) => round(s.m0[s.i] - s.burnt[s.i] * s.prog, 2);
+export const energyFood: Practical<Ef> = {
+  slug: "energy-food", title: "Energy in food: burning a peanut", subject: "biology",
+  aim: "Burn a peanut and a cracker under a tube of water, and use the temperature rise to find how much energy each food contains per gram.",
+  safety: ["Wear eye protection and tie hair back.", "Don't do this if anyone has a nut allergy — use the cracker only.", "The burning food is hot: hold it on a mounted needle, never in your fingers."],
+  init: (r) => ({ eff: between(r, 0.25, 0.35, 3), T0: between(r, 19, 22, 1), burnt: [between(r, 0.5, 0.75, 2), between(r, 0.5, 0.75, 2)], m0: [between(r, 0.9, 1.2, 2), between(r, 0.9, 1.2, 2)], i: 0, lit: false, prog: 0 }),
+  layout: (s) => [
+    { id: "food", kind: "bunsen", x: 420, y: BENCH, label: `Burning ${FOODS[s.i].n} on a mounted needle`, props: { lit: s.lit && s.prog < 1, air: 100 } },
+    { id: "tube", kind: "thermo-beaker", x: 740, y: BENCH, label: "50 cm³ water in a boiling tube", props: { T: efT(s) } },
+    { id: "balance", kind: "balance", x: 1060, y: BENCH, label: "Balance (food on its holder)", props: { reading: efM(s) } },
+  ],
+  steps: FOODS.flatMap((f, i): Step<Ef>[] => [
+    ...(i ? [{ id: "swap", group: "Second food", title: "Fit the cracker and fresh water", how: "50 cm³ of cold water again, the tube at the same height above the food.", action: { type: "tap", item: "food", label: "Change the food" } as const, apply: (s: Ef) => ({ ...s, i: 1 as const, lit: false, prog: 0 }) } satisfies Step<Ef>] : []),
+    { id: `a${i}`, group: i ? undefined : "First food: peanut", title: "Read the water temperature and the food's mass", how: "Read the thermometer, then the balance.", magnify: "tube",
+      action: { type: "record", fields: [numField<Ef>(`Ta${i}`, "Starting temperature", "°C", (s) => s.T0, within(0.5), "Read where the red liquid stops.", 1), numField<Ef>(`ma${i}`, `Mass of ${f.n}`, "g", (s) => s.m0[i], within(0.01), "Copy the balance display.", 2)] } },
+    { id: `light${i}`, title: `Light the ${f.n}`, how: "Light it in a Bunsen flame, then hold it straight under the tube.", action: { type: "tap", item: "food", label: "Light it" }, apply: (s) => ({ ...s, lit: true, prog: 0 }) },
+    { id: `burn${i}`, title: "Let it burn and heat the water", how: "Keep the food close under the tube. Stir the water with the thermometer.", action: { type: "wait", label: "Heat the water", minutes: 0 }, tick: (s, sec) => ({ ...s, prog: Math.min(1, s.prog + sec * 0.15) }), finished: (s) => s.prog >= 1 },
+    { id: `out${i}`, title: "Put the flame out", how: "Once it stops burning, put it out and let it cool.", action: { type: "tap", item: "food", label: "Put it out" }, apply: (s) => ({ ...s, lit: false }) },
+    { id: `b${i}`, title: "Read the highest temperature and the new mass", how: "The temperature may keep rising a little after the flame is out — record the highest.", magnify: "tube",
+      action: { type: "record", fields: [numField<Ef>(`Tb${i}`, "Final temperature", "°C", (s) => round(s.T0 + efDT(s, i), 1), within(0.5), "Read where the red liquid stops.", 1), numField<Ef>(`mb${i}`, `Mass of ${f.n} left`, "g", (s) => round(s.m0[i] - s.burnt[i], 2), within(0.01), "Copy the balance display.", 2)] } },
+    { id: `q${i}`, title: "Work out the energy per gram", how: "Energy (J) = 50 g × 4.18 J/g/°C × temperature rise; divide by 1000 for kJ. Then divide by the mass of food burnt (g).",
+      action: { type: "record", fields: [
+        numField<Ef>(`q${i}`, "Energy to the water", "kJ", (_s, v) => (50 * 4.18 * (got(v, `Tb${i}`) - got(v, `Ta${i}`))) / 1000, within(0.03, 0.04), "50 × 4.18 × (final − starting temperature), ÷ 1000 to get kJ.", 2),
+        numField<Ef>(`E${i}`, `Energy per gram of ${f.n}`, "kJ/g", (_s, v) => got(v, `q${i}`) / (got(v, `ma${i}`) - got(v, `mb${i}`)), within(0.3, 0.06), "Energy in kJ ÷ mass of food burnt (g).", 1)] } },
+  ]).concat([
+    { id: "cmp", group: "Conclusion", title: "Compare the foods", how: "Look at both results.",
+      action: { type: "record", fields: [
+        pickField<Ef>("more", "More energy per gram from", ["the peanut", "the cracker"], (_s, v) => (got(v, "E0") > got(v, "E1") ? "the peanut" : "the cracker"), "Which of your two results is bigger?"),
+        pickField<Ef>("low", "Your values are lower than the true ones (peanut about 24 kJ/g) mainly because", ["heat is lost to the surroundings", "the thermometer was faulty", "water has no energy"], "heat is lost to the surroundings", "Where does the rest of the energy go?"),
+        pickField<Ef>("fat", "Foods rich in fat, like nuts, release", ["more energy per gram than carbohydrates", "less energy per gram than carbohydrates", "no energy"], "more energy per gram than carbohydrates", "Fats store about twice the energy per gram."),
+      ] } },
+  ] as Step<Ef>[]),
+  results: (_s, v) => [{ title: "Results", columns: ["", "Peanut", "Cracker"], rows: [["Start temp / °C", v.Ta0 ?? "—", v.Ta1 ?? "—"], ["Final temp / °C", v.Tb0 ?? "—", v.Tb1 ?? "—"], ["Mass burnt / g", fix(got(v, "ma0", 0) - got(v, "mb0", 0), 2), fix(got(v, "ma1", 0) - got(v, "mb1", 0), 2)], ["Energy / kJ", v.q0 ?? "—", v.q1 ?? "—"], ["Energy per gram / kJ/g", v.E0 ?? "—", v.E1 ?? "—"]] }],
+  conclusion: (_s, v) => `You found ${v.E0 ?? "…"} kJ/g for the peanut and ${v.E1 ?? "…"} kJ/g for the cracker. The true values (about 24 and 17 kJ/g) are higher because much of the heat warms the air and the tube instead of the water, and the food doesn't burn completely. The peanut is rich in fat, which stores more energy per gram.`,
+};
+
+export const IGCSE_BIOLOGY: Practical[] = [catalase, vitaminC, diffusionCubes, amylasePh, germination, energyFood];
