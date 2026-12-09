@@ -18,7 +18,7 @@ export default function Leaderboard({ sessionId, host, myName, open, onClose }: 
   const send = useLive({ "lb-show": (p) => { if (host || !p?.host) return; const s = cleanShown(p.shown); setShown((cur) => { if (s && JSON.stringify(s) !== JSON.stringify(cur)) setHidden(false); return s; }); } });
 
   // Teacher
-  const [scope, setScope] = useState<"class" | "all">("all");
+  const [scope, setScope] = useState<"class" | "all">("class");
   const [list, setList] = useState<Standing[] | null>(null);
   const [classes, setClasses] = useState(0);
   const [err, setErr] = useState<string | null>(null);
@@ -54,7 +54,8 @@ export default function Leaderboard({ sessionId, host, myName, open, onClose }: 
     );
   }
   if (!open) return null;
-  const toShow = list ? shownBoard(list, scope) : null;
+  // What learners see is always this class's stars only — earlier classes stay in the history tab and the reports.
+  const toShow = list ? shownBoard(list, "class") : null;
   return (
     <div role="dialog" aria-modal="true" aria-label="Leaderboard" className="fixed inset-0 z-[96] flex items-center justify-center bg-black/60 p-3">
       <div className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-[#0A3B3E] text-white shadow-2xl">
@@ -62,10 +63,10 @@ export default function Leaderboard({ sessionId, host, myName, open, onClose }: 
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10"><BoardIcon name="trophy" /></span>
           <div className="min-w-0 flex-1">
             <p className="text-base font-black">Leaderboard</p>
-            <p className="text-xs font-bold text-white/60">{scope === "all" ? `Across your last ${classes} class${classes === 1 ? "" : "es"} — learners matched by name` : "Stars earned in this class"}</p>
+            <p className="text-xs font-bold text-white/60">{scope === "all" ? `Across your last ${classes} class${classes === 1 ? "" : "es"} — for your eyes only; learners only ever see this class` : "Stars earned in this class — this is what learners see"}</p>
           </div>
           <div role="tablist" className="flex gap-1 rounded-xl bg-white/10 p-1">
-            {([["class", "This class"], ["all", "All my classes"]] as const).map(([k, l]) => (
+            {([["class", "This class"], ["all", "History (earlier classes)"]] as const).map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={scope === k} onClick={() => setScope(k)} className={`min-h-[36px] rounded-lg px-3 text-xs font-black ${scope === k ? "bg-white text-[#0A3B3E]" : "text-white/75"}`}>{l}</button>
             ))}
           </div>

@@ -36,16 +36,21 @@ test("the leaderboard goes on everyone's screen; game rounds count for stars", a
   await teacher.getByRole("button", { name: "Leaderboard" }).click();
   const lb = teacher.getByRole("dialog", { name: "Leaderboard" });
   await expect(lb.getByText("Emmanuel")).toBeVisible();
-  await expect(lb.getByText("⭐ 8")).toBeVisible(); // 2 classes + 6 quiz answers
+  // It opens on this class only: yesterday's stars don't add in.
+  await expect(lb.getByRole("tab", { name: "This class" })).toHaveAttribute("aria-selected", "true");
+  await expect(lb.getByText("⭐ 8")).toHaveCount(0);
   await expect(lb.getByText("⭐ 5")).toBeVisible(); // Zainab: came + 4 for 90%
-  await lb.getByRole("tab", { name: "This class" }).click();
-  await expect(lb.getByText("Zainab")).toBeVisible();
+  await expect(lb.getByText("⭐ 1", { exact: true })).toBeVisible(); // Emmanuel: came today
   await lb.screenshot({ path: "test-results/leaderboard-teacher.png" });
-  await lb.getByRole("tab", { name: "All my classes" }).click();
+  // Earlier classes are in the history tab, for the teacher only.
+  await lb.getByRole("tab", { name: "History (earlier classes)" }).click();
+  await expect(lb.getByText("⭐ 8")).toBeVisible(); // 2 classes + 6 quiz answers
+  // Whichever tab is open, learners are shown this class only.
   await lb.getByRole("button", { name: "Show on everyone’s screen" }).click();
 
-  const card = learner.getByRole("dialog", { name: "Class leaderboard" });
+  const card = learner.getByRole("dialog", { name: "Stars this class" });
   await expect(card.getByText("Emmanuel (you)")).toBeVisible({ timeout: 20_000 });
+  await expect(card.getByText("⭐ 8")).toHaveCount(0);
   await learner.screenshot({ path: "test-results/leaderboard-learner.png" });
   await lb.getByRole("button", { name: "Stop showing" }).click();
   await expect(card).toBeHidden({ timeout: 20_000 });
