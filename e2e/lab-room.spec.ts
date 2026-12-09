@@ -51,7 +51,7 @@ test("lab room: try apparatus out — read a scale, test a reagent, wire a part"
   // Chemistry: copper(II) sulfate with sodium hydroxide.
   await room(p).getByRole("tab", { name: "Chemistry lab" }).click();
   await room(p).getByPlaceholder(/Search/).fill("copper(II) sulfate");
-  await room(p).getByRole("button", { name: "About the Copper(II) sulfate" }).click();
+  await room(p).getByRole("button", { name: "About the Copper(II) sulfate" }).last().click(); // the shelf tile (the bench may show one too)
   const cu = p.getByRole("dialog", { name: "Copper(II) sulfate" });
   await cu.getByRole("button", { name: "sodium hydroxide (aq)" }).click();
   await expect(cu.getByRole("status")).toContainText("light blue precipitate");
@@ -63,7 +63,7 @@ test("lab room: try apparatus out — read a scale, test a reagent, wire a part"
   // Maths: a cone's volume changes with its measurements.
   await room(p).getByRole("tab", { name: "Mathematics lab" }).click();
   await room(p).getByRole("group", { name: "Shelves" }).getByRole("button", { name: "3D solids" }).click();
-  await room(p).getByRole("button", { name: "About the Cone" }).click();
+  await room(p).getByRole("button", { name: "About the Cone" }).last().click();
   const cone = p.getByRole("dialog", { name: "Cone" });
   await expect(cone.getByText("Volume", { exact: true })).toBeVisible();
   await expect(cone.getByText("83.78 cm³")).toBeVisible(); // r = 4, h = 5: ⅓πr²h
@@ -75,8 +75,8 @@ test("lab room: pick apparatus, plan a titration — checked, risk-assessed — 
   const lab = p.getByRole("dialog", { name: "Laboratory" });
   await lab.getByRole("region", { name: "Lab rooms" }).getByRole("button", { name: "Chemistry Lab Room" }).click();
   await expect(room(p)).toBeVisible({ timeout: 30_000 });
-  // On a phone too, the 3D lab is the first thing in the room.
-  await expect(room(p).getByRole("img", { name: /My bench in 3D/ }).locator("canvas")).toBeVisible({ timeout: 30_000 });
+  // On a phone too, the lab bench is the first thing in the room.
+  await expect(room(p).getByLabel("My bench", { exact: true })).toBeVisible({ timeout: 30_000 });
   if (SHOTS) { await p.waitForTimeout(1500); await p.screenshot({ path: `${SHOTS}/room-shelves.png` }); }
 
   // Pick two things from the shelves.
@@ -153,28 +153,27 @@ test("lab room shared with learners: a learner plans on their phone and starts t
 });
 
 test("free bench: apparatus react — a precipitate, heating to boiling, a lamp lighting", async ({ browser }) => {
-  test.setTimeout(300_000); // the 3D bench is drawn in software here: slow on a busy machine
+  test.setTimeout(300_000);
   const p = await openLab(browser);
   const lab = p.getByRole("dialog", { name: "Laboratory" });
   await lab.getByRole("region", { name: "Lab rooms" }).getByRole("button", { name: "Chemistry Lab Room" }).click();
   await expect(room(p)).toBeVisible({ timeout: 30_000 });
-  // The 3D lab is the first thing in the room, with a few things already out on the bench.
+  // The lab bench is the first thing in the room, with a few things already out on it.
   const plan = room(p).getByRole("region", { name: "Lab bench" });
-  await expect(plan.getByRole("img", { name: /My bench in 3D/ }).locator("canvas")).toBeVisible({ timeout: 60_000 });
+  await expect(plan.getByLabel("My bench", { exact: true })).toBeVisible({ timeout: 60_000 });
   await expect(plan.locator('[data-bench-item="chemistry-bunsen-burner"]')).toBeVisible();
-  if (SHOTS) await p.screenshot({ path: `${SHOTS}/room-3d.png` });
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/room-bench.png` });
   const pick = async (search: string, name: string) => { await room(p).getByPlaceholder(/Search/).fill(search); const b = room(p).getByRole("button", { name: `Pick the ${name}`, exact: true }); await expect(b.or(room(p).getByRole("button", { name: `Put back the ${name}`, exact: true }))).toBeVisible(); if (await b.isVisible()) await b.click(); };
   for (const [q, n] of [["copper(II) sulfate", "Copper(II) sulfate"], ["sodium hydroxide", "Sodium hydroxide"], ["test tube", "Test tube"], ["distilled", "Distilled water"], ["beaker", "Beaker"], ["bunsen", "Bunsen burner"], ["thermometer", "Thermometer"]]) await pick(q, n);
   const tile = (id: string) => plan.locator(`[data-bench-item="chemistry-${id}"]`);
-  const use = async (a: string, b: string) => { await tile(a).getByRole("button").first().click(); await tile(b).getByRole("button").first().click(); };
-  // The bench is in 3D (drawn with WebGL); the pieces are also listed as buttons under it.
-  // Copper(II) sulfate, then sodium hydroxide: a light blue precipitate.
+  const use = async (a: string, b: string) => { await tile(a).click({ position: { x: 50, y: 60 } }); await tile(b).click({ position: { x: 50, y: 60 } }); };
+    // Copper(II) sulfate, then sodium hydroxide: a light blue precipitate.
   await use("copper-ii-sulfate", "test-tube");
   await expect(plan.getByRole("status", { name: "What happened" })).toContainText("Copper(II) sulfate poured in");
   await use("sodium-hydroxide", "test-tube");
   await expect(plan.getByRole("status", { name: "What happened" })).toContainText("light blue");
   await p.waitForTimeout(1200);
-  if (SHOTS) await plan.getByRole("img", { name: /My bench in 3D/ }).screenshot({ path: `${SHOTS}/bench-ppt.png` });
+  if (SHOTS) await plan.getByLabel("My bench", { exact: true }).screenshot({ path: `${SHOTS}/bench-ppt.png` });
   // Water in a beaker, on the Bunsen, thermometer in: it heats to 100 °C and boils.
   await use("distilled-water", "beaker");
   await use("beaker", "bunsen-burner");
@@ -182,7 +181,7 @@ test("free bench: apparatus react — a precipitate, heating to boiling, a lamp 
   await plan.getByRole("toolbar", { name: "Bench controls" }).getByRole("button", { name: "×20" }).click();
   await expect(tile("thermometer")).toContainText("100 °C", { timeout: 60_000 });
   await expect(plan.getByRole("region", { name: "My observations" })).toContainText("boiling at 100 °C");
-  if (SHOTS) await plan.getByRole("img", { name: /My bench in 3D/ }).screenshot({ path: `${SHOTS}/bench-boil.png` });
+  if (SHOTS) await plan.getByLabel("My bench", { exact: true }).screenshot({ path: `${SHOTS}/bench-boil.png` });
   // Trying something silly is explained, not ignored.
   await use("sodium-hydroxide", "bunsen-burner");
   await expect(plan.getByRole("status", { name: "What happened" })).toContainText("Nothing happens");
@@ -191,15 +190,12 @@ test("free bench: apparatus react — a precipitate, heating to boiling, a lamp 
   await room(p).getByRole("tab", { name: "Physics lab" }).click();
   for (const [q, n] of [["batteries", "Batteries"], ["switch", "Switch"], ["electric bulb", "Electric bulb"], ["ammeter", "Ammeter"]]) await pick(q, n);
   const ph = (id: string) => plan.locator(`[data-bench-item="physics-${id}"]`);
-  const join = async (a: string, b: string) => { await ph(a).getByRole("button").first().click(); await ph(b).getByRole("button").first().click(); };
+  const join = async (a: string, b: string) => { await ph(a).click({ position: { x: 50, y: 60 } }); await ph(b).click({ position: { x: 50, y: 60 } }); };
   await join("switch", "batteries"); await join("electric-bulb", "switch"); await join("ammeter", "electric-bulb");
   await expect(plan.getByText("The switch is open")).toBeVisible();
   await ph("switch").getByRole("button", { name: "Close it" }).click();
   await expect(ph("ammeter")).toContainText(/0\.\d\d A/, { timeout: 10_000 });
-  if (SHOTS) { await p.waitForTimeout(800); await plan.getByRole("img", { name: /My bench in 3D/ }).screenshot({ path: `${SHOTS}/bench-circuit.png` }); }
-  // The flat view is still there, with the same bench.
-  await plan.getByRole("group", { name: "View" }).getByRole("button", { name: "▦ Flat" }).click();
-  await expect(plan.getByLabel("My bench", { exact: true })).toBeVisible();
+  if (SHOTS) { await p.waitForTimeout(800); await plan.getByLabel("My bench", { exact: true }).screenshot({ path: `${SHOTS}/bench-circuit.png` }); }
   await expect(ph("ammeter")).toContainText(/0\.\d\d A/);
 });
 

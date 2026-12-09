@@ -301,6 +301,76 @@ export const EXAM: Record<string, ExamQ[]> = {
     Q("Why use percentage change in mass, not change in mass?", "The cylinders started with different masses", ["It's always bigger", "So it's never negative", "Balances only read percentages"], "Percentage change lets you compare them fairly."),
     Q("Potato in pure water gains mass because…", "Water moves into the cells by osmosis, from a dilute to a more concentrated solution", ["Sugar moves into the potato", "The potato grows", "Water evaporates"], "Water moves across the partially permeable membrane."),
   ],
+  "density-liquid": [
+    Q("Why read the volume with your eye level with the bottom of the meniscus?", "To avoid a parallax error", ["To make the liquid cooler", "So the balance reads zero", "To change the density"], "Looking from above or below gives a wrong reading."),
+    Q("Why must the same balance be used for both weighings?", "So any fault in the balance cancels out", ["To warm the liquid", "To make the volume bigger", "So the cylinder stays dry"], "A fixed error in one balance is removed when you subtract."),
+    Q("A liquid has density 0.8 g/cm³. What happens when it is poured onto water?", "It floats on top", ["It sinks to the bottom", "It mixes completely", "It boils"], "It is less dense than water (1.0 g/cm³)."),
+  ],
+  "series-parallel": [
+    Q("How is the voltmeter connected?", "In parallel, across the resistors", ["In series with the resistors", "Between the battery and the switch only", "It is not connected"], "A voltmeter measures the p.d. across a component, so it goes in parallel."),
+    Q("Two 20 Ω resistors are in series. What is the total resistance?", "40 Ω", ["10 Ω", "20 Ω", "400 Ω"], "In series, resistances add."),
+    Q("Two 20 Ω resistors are in parallel. The total resistance is…", "10 Ω", ["40 Ω", "20 Ω", "400 Ω"], "In parallel the total is less than either: 1/R = 1/20 + 1/20 = 1/10."),
+  ],
+  "radiation-cans": [
+    Q("Which can warmed up more?", "The matt black can", ["The shiny can", "Both the same", "Neither warmed"], "Matt black surfaces absorb more infrared radiation."),
+    Q("What must be the same for a fair test?", "The volume of water and the distance from the lamp", ["The colour of the can", "The temperature rise", "The type of thermometer only"], "Only the surface should change."),
+    Q("A good absorber of radiation is also a good…", "emitter of radiation", ["reflector of radiation", "insulator of heat", "conductor of electricity"], "Dull black surfaces both absorb and emit radiation well."),
+  ],
+  "thermistor": [
+    Q("As a thermistor gets hotter its resistance…", "falls", ["rises", "stays the same", "becomes infinite"], "More charge carriers are freed in an NTC thermistor."),
+    Q("The current is 40 mA at 3.0 V. What is the resistance?", "75 Ω", ["120 Ω", "0.75 Ω", "13 Ω"], "R = V ÷ I = 3.0 ÷ 0.040 = 75 Ω."),
+    Q("Why wait a minute at each temperature before reading the ammeter?", "So the thermistor reaches the water's temperature", ["To let the battery recover", "To cool the ammeter", "To warm the wires"], "A reading too soon gives the wrong temperature for that resistance."),
+  ],
+  "displacement": [
+    Q("Why does the blue colour fade when zinc is added to copper sulfate?", "Zinc displaces copper, so there is less Cu²⁺ in solution", ["Zinc dissolves the water", "Copper sulfate evaporates", "The zinc turns blue"], "Zinc is more reactive and takes copper's place; the brown solid is copper."),
+    Q("Copper is added to iron(II) sulfate. What happens?", "Nothing — copper is less reactive than iron", ["Iron is displaced", "The solution turns blue", "Hydrogen is made"], "A less reactive metal can't displace a more reactive one."),
+    Q("Which is the most reactive metal in this practical?", "Magnesium", ["Copper", "Iron", "Zinc"], "It reacted fastest."),
+  ],
+  "gas-tests": [
+    Q("What is the test for hydrogen?", "A lighted splint gives a squeaky pop", ["It relights a glowing splint", "It turns limewater milky", "It turns damp red litmus blue"], "Hydrogen burns explosively with oxygen."),
+    Q("A gas turns limewater milky. It is…", "carbon dioxide", ["oxygen", "hydrogen", "ammonia"], "CO₂ forms insoluble calcium carbonate."),
+    Q("Why are chlorine and ammonia tested in a fume cupboard?", "They are toxic", ["They are explosive", "They freeze the apparatus", "They turn glass blue"], "Breathing them in is harmful."),
+  ],
+  "rusting": [
+    Q("Why is the water in tube B boiled and covered with oil?", "To remove dissolved air and stop more getting in", ["To make the nail dissolve", "To warm the nail", "To make the water salty"], "It tests rusting without oxygen."),
+    Q("Why is calcium chloride in tube C?", "It absorbs water vapour, giving dry air", ["It makes iron rust", "It adds oxygen", "It makes the tube warm"], "It's a drying agent, so there is air but no water."),
+    Q("Which two things does iron need to rust?", "Oxygen and water", ["Light and heat", "Carbon dioxide and salt", "Nitrogen and water"], "Tube A had both and rusted; B and C each lacked one."),
+  ],
+  "fuel-energy": [
+    Q("Why is the measured energy per gram lower than the data book value?", "Heat is lost to the surroundings, and burning is incomplete", ["The water has a lower specific heat", "The balance is faulty", "The fuel is cold"], "Not all the energy reaches the water."),
+    Q("What is the energy transferred to 100 g of water warming by 20 °C? (4.18 J/g/°C)", "8360 J", ["418 J", "836 J", "2090 J"], "100 × 4.18 × 20 = 8360 J."),
+    Q("How could the experiment be improved?", "Use a lid on the can and draught shields to reduce heat loss", ["Use more water", "Use a bigger flame", "Let the fuel burn out completely in the air"], "Less heat lost means a result closer to the true value."),
+  ],
+  "solubility": [
+    Q("What does the point where crystals first appear show?", "The solution is saturated at that temperature", ["The solution is dilute", "The water has boiled", "The solid has reacted"], "It can no longer hold all the dissolved solid."),
+    Q("As temperature rises, the solubility of most solids…", "increases", ["decreases", "stays the same", "falls to zero"], "More dissolves in hot water."),
+    Q("Why stir gently while the solution cools?", "So the temperature is even and the crystals appear at the right time", ["To make it hotter", "To dissolve the thermometer", "To add air"], "Without stirring the solution can become supersaturated."),
+  ],
+  "catalase": [
+    Q("What gas is made when catalase breaks down hydrogen peroxide?", "Oxygen", ["Hydrogen", "Carbon dioxide", "Nitrogen"], "2H₂O₂ → 2H₂O + O₂."),
+    Q("Why is there no foam at 70 °C?", "The enzyme is denatured", ["The enzyme is too cold", "There is no substrate", "The liver has dissolved"], "The active site has changed shape."),
+    Q("Which variable is kept the same for a fair test?", "The volume of hydrogen peroxide and the size of the liver pieces", ["The temperature", "The foam height", "The type of enzyme only"], "Only the temperature should change."),
+  ],
+  "vitamin-c": [
+    Q("What does vitamin C do to DCPIP?", "It turns it from blue to colourless", ["It turns it blue", "It makes it fizz", "It makes it hot"], "Vitamin C reduces DCPIP."),
+    Q("Juice P needs 8 drops and juice Q needs 30. Which has more vitamin C?", "Juice P", ["Juice Q", "They are the same", "It can't be told"], "Fewer drops are needed to decolourise the same DCPIP."),
+    Q("Why should the drops be the same size?", "So that counting drops is a fair measure of volume", ["So the DCPIP stays blue", "To make the juice warm", "So the juice is sweeter"], "Drop size affects how much juice is added."),
+  ],
+  "diffusion-cubes": [
+    Q("A cube has sides of 2 cm. What is its surface area to volume ratio?", "3 : 1", ["6 : 1", "12 : 1", "1 : 3"], "SA = 6 × 4 = 24 cm², V = 8 cm³, so 24 ÷ 8 = 3."),
+    Q("Why did the smallest cube go colourless first?", "It has the largest surface area to volume ratio", ["It has the largest volume", "It was the warmest", "It was the lightest"], "Acid has a shorter distance to diffuse."),
+    Q("Why are the cells in a villus or alveolus adapted with a large surface area?", "To speed up diffusion of substances", ["To store more water", "To slow absorption", "To make cells heavier"], "A large surface area for exchange."),
+  ],
+  "amylase-ph": [
+    Q("Why does iodine solution turn blue-black?", "Starch is present", ["Glucose is present", "Amylase is present", "The pH is low"], "Iodine and starch react to give a blue-black colour."),
+    Q("What do you conclude if the iodine stays orange-brown?", "All the starch has been broken down", ["No enzyme is present", "The pH is wrong", "The mixture is cold"], "Amylase has digested the starch to sugars."),
+    Q("What should be kept the same when changing the pH?", "The temperature and the volumes used", ["The time taken", "The colour of the iodine", "The buffer"], "Only pH should be the independent variable."),
+  ],
+  "germination": [
+    Q("Why was tube D put in a fridge?", "To test whether a suitable temperature is needed", ["To test whether light is needed", "To remove oxygen", "To kill the seeds"], "The only change from tube A is the cold."),
+    Q("Which tube tested the need for oxygen?", "The tube with boiled water and oil", ["The tube with dry cotton wool", "The tube in the fridge", "The tube in the light"], "Boiling removes dissolved air and oil keeps more out."),
+    Q("Why must each tube have the same number of seeds?", "So the results can be compared fairly", ["To use up the seeds", "To make them warmer", "To add light"], "Only one condition should change."),
+  ],
 };
 
 export const examFor = (slug: string): ExamQ[] => EXAM[slug] ?? [];

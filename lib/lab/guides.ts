@@ -946,6 +946,202 @@ export const GUIDES: Record<string, LabGuide> = {
     ],
     conclusion: "The shorter the distance, the quicker the reaction. Reaction time is about a fifth of a second, and your writing hand is usually quicker.",
   },
+  "density-liquid": {
+    aim: "Find the density of a liquid.",
+    steps: [
+      "Put the empty measuring cylinder on the balance and write down its mass.",
+      "Pour in the liquid and read the volume at the bottom of the meniscus.",
+      "Weigh the cylinder again with the liquid in it.",
+      "Subtract to find the mass of the liquid.",
+      "Divide the mass by the volume to get the density.",
+    ],
+    tips: [
+      "Read the meniscus with your eye level with the liquid.",
+      "Use the same balance for both weighings.",
+    ],
+    conclusion: "Density is mass divided by volume. If it is less than one gram per cubic centimetre, the liquid floats on water.",
+  },
+  "series-parallel": {
+    aim: "Find the total resistance of two resistors in series and in parallel.",
+    steps: [
+      "Connect the two resistors in series with the ammeter, and put the voltmeter across them.",
+      "Switch on and read the current and the potential difference.",
+      "Divide the voltage by the current to get the total resistance.",
+      "Now connect the resistors in parallel and read the current again.",
+      "Work out the total resistance again.",
+    ],
+    tips: [
+      "Switch off between readings so the resistors stay cool.",
+      "The voltmeter always goes in parallel; the ammeter in series.",
+    ],
+    conclusion: "In series the resistances add up, so the total is bigger. In parallel the total is smaller than either resistor.",
+  },
+  "radiation-cans": {
+    aim: "Find which surface absorbs infrared radiation better.",
+    steps: [
+      "Read the starting temperature of the water in both cans.",
+      "Switch on the lamp, so it shines equally on both.",
+      "Leave them for ten minutes, stirring now and then.",
+      "Read both temperatures and work out each rise.",
+    ],
+    tips: [
+      "Keep the cans the same distance from the lamp.",
+      "Use the same volume of water in each.",
+    ],
+    conclusion: "The matt black can warmed more, so matt black surfaces are better absorbers, and also better emitters, of radiation.",
+  },
+  "thermistor": {
+    aim: "Find how the resistance of a thermistor changes with temperature.",
+    steps: [
+      "Switch on the three volt supply.",
+      "Set the water bath to twenty degrees and read the current in milliamps.",
+      "Work out the resistance from the voltage and the current.",
+      "Repeat at forty, sixty and eighty degrees.",
+    ],
+    tips: [
+      "Wait a minute at each temperature so the thermistor matches the water.",
+      "Remember to divide milliamps by a thousand to get amps.",
+    ],
+    conclusion: "The resistance of a thermistor falls as it gets hotter, so it can be used as a temperature sensor.",
+  },
+  "displacement": {
+    aim: "Find which metals displace copper from copper sulfate.",
+    steps: [
+      "Pour copper sulfate solution into four tubes.",
+      "Add magnesium, zinc, iron and copper, one to each.",
+      "Leave them for five minutes and watch the colour.",
+      "Put the metals in order of reactivity.",
+    ],
+    tips: [
+      "Use pieces of metal of about the same size.",
+      "Compare each tube with the copper one.",
+    ],
+    conclusion: "A more reactive metal displaces a less reactive one. The order is magnesium, zinc, iron, copper.",
+  },
+  "gas-tests": {
+    aim: "Learn the test for each common gas.",
+    steps: [
+      "Test hydrogen with a lighted splint: it burns with a squeaky pop.",
+      "Test oxygen with a glowing splint: it relights.",
+      "Test carbon dioxide with limewater: it turns milky.",
+      "Test ammonia with damp red litmus paper: it turns blue.",
+      "Test chlorine with damp litmus paper: it is bleached white.",
+    ],
+    tips: [
+      "Chlorine and ammonia are toxic: use a fume cupboard.",
+      "Learn each test and its result as a pair.",
+    ],
+    conclusion: "Each gas has its own test, and the result tells you which gas it is.",
+  },
+  "rusting": {
+    aim: "Find what iron needs to rust.",
+    steps: [
+      "Set up four tubes: air and water, boiled water under oil, dry with calcium chloride, and salt water.",
+      "Leave them for a week.",
+      "Compare how rusty each nail is.",
+    ],
+    tips: [
+      "Only change one condition at a time.",
+      "Use identical nails.",
+    ],
+    conclusion: "Iron needs both oxygen and water to rust. Salt makes it rust faster.",
+  },
+  "fuel-energy": {
+    aim: "Find the energy released when a fuel burns.",
+    steps: [
+      "Read the water temperature and the mass of the burner.",
+      "Light the burner under the can and heat the water.",
+      "Put the flame out and read the highest temperature and the new mass.",
+      "Work out the energy in joules with one hundred times four point one eight times the temperature rise, then divide by a thousand for kilojoules.",
+      "Divide by the mass of fuel burnt to get energy per gram.",
+    ],
+    tips: [
+      "Stir the water gently with the thermometer.",
+      "Keep the can at the same height above the flame.",
+    ],
+    conclusion: "Your results are lower than the data book because much of the heat is lost to the surroundings.",
+  },
+  "solubility": {
+    aim: "Plot a solubility curve for potassium nitrate.",
+    steps: [
+      "Heat each tube until all the solid has dissolved.",
+      "Let it cool, stirring gently, and watch for the first crystals.",
+      "Read the temperature at that moment.",
+      "Repeat for all five solutions and plot the graph.",
+    ],
+    tips: [
+      "Read the thermometer the instant the first crystals appear.",
+      "Stir gently so the crystals do not form late.",
+    ],
+    conclusion: "Solubility rises steeply with temperature. Crystals form when the solution becomes saturated.",
+  },
+  "catalase": {
+    aim: "Find the best temperature for catalase.",
+    steps: [
+      "Put a piece of liver in each tube, kept at five, twenty, thirty seven and seventy degrees.",
+      "Add the same volume of hydrogen peroxide to each.",
+      "After one minute measure the height of the foam.",
+    ],
+    tips: [
+      "Use liver pieces of the same size.",
+      "Read the foam height at the same moment for each tube.",
+    ],
+    conclusion: "Catalase works best near body temperature and is denatured at seventy degrees.",
+  },
+  "vitamin-c": {
+    aim: "Compare the vitamin C in fruit juices.",
+    steps: [
+      "Put one cubic centimetre of blue DCPIP in a tube.",
+      "Add juice one drop at a time, swirling after each.",
+      "Stop when the blue colour disappears and count the drops.",
+      "Repeat for each juice.",
+    ],
+    tips: [
+      "Use drops of the same size.",
+      "Use the same volume of DCPIP each time.",
+    ],
+    conclusion: "The fewer drops needed, the more vitamin C the juice has.",
+  },
+  "diffusion-cubes": {
+    aim: "See how size affects diffusion.",
+    steps: [
+      "Cover the pink agar cubes with dilute acid and start the stopwatch.",
+      "Watch for each cube to turn colourless and write down the time.",
+      "Work out surface area divided by volume for each cube.",
+    ],
+    tips: [
+      "Cut the cubes carefully with a sharp blade.",
+      "Use the same acid for each cube.",
+    ],
+    conclusion: "Small cubes have a bigger surface area to volume ratio, so diffusion is faster.",
+  },
+  "amylase-ph": {
+    aim: "Find the best pH for amylase.",
+    steps: [
+      "Mix starch, amylase and a buffer in a tube.",
+      "Every thirty seconds, put a drop on the spotting tile with iodine.",
+      "Stop when the iodine stays orange brown and note the time.",
+      "Repeat at each pH and find the optimum.",
+    ],
+    tips: [
+      "Keep the temperature the same for every pH.",
+      "Use the same amounts each time.",
+    ],
+    conclusion: "Amylase works fastest at its optimum pH, and is denatured when it is very acidic or alkaline.",
+  },
+  "germination": {
+    aim: "Find what seeds need to germinate.",
+    steps: [
+      "Set up four tubes: damp and warm, dry, boiled water under oil, and damp in the fridge.",
+      "Leave them for five days.",
+      "Look for roots or shoots.",
+    ],
+    tips: [
+      "Use the same number of seeds in each tube.",
+      "Change only one thing at a time.",
+    ],
+    conclusion: "Seeds need water, oxygen and a suitable temperature to germinate. They do not need light.",
+  },
 };
 
 export const guideFor = (slug: string): LabGuide | null => GUIDES[slug] ?? null;

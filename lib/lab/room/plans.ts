@@ -64,6 +64,20 @@ export const NEEDS: Record<string, { subject: LabSubject; needs: string[] }> = {
   "leaf-starch": { subject: "biology", needs: ["Beaker", "Bunsen burner", "Ethanol", "Iodine solution", "Forceps", "Leaf specimens", "Safety goggles"] },
   quadrats: { subject: "biology", needs: ["Quadrat", "Measuring tape", "Identification charts"] },
   "reaction-time": { subject: "biology", needs: ["Metre rule"] },
+  "density-liquid": { subject: "physics", needs: ["Electronic weighing balance", "Measuring cylinder", "Beaker"] },
+  "series-parallel": { subject: "physics", needs: ["DC power supply", "Ammeter", "Voltmeter", "Fixed resistor", "Connecting wires", "Switch"] },
+  "radiation-cans": { subject: "physics", needs: ["Radiation apparatus", "Laboratory thermometer", "Stopwatch"] },
+  "thermistor": { subject: "physics", needs: ["Thermistor", "DC power supply", "Ammeter", "Water bath", "Laboratory thermometer"] },
+  "displacement": { subject: "chemistry", needs: ["Test tube rack", "Test tube", "Copper(II) sulfate", "Magnesium ribbon", "Zinc granules", "Iron filings", "Copper turnings"] },
+  "gas-tests": { subject: "chemistry", needs: ["Gas jar", "Limewater", "Litmus paper", "Hydrogen", "Oxygen", "Carbon dioxide", "Ammonia gas", "Chlorine"] },
+  "rusting": { subject: "chemistry", needs: ["Test tube", "Test tube rack", "Distilled water", "Sodium chloride", "Calcium chloride", "Iron filings"] },
+  "fuel-energy": { subject: "chemistry", needs: ["Spirit lamp", "Ethanol", "Beaker (100 ml)", "Thermometer", "Digital weighing balance", "Retort stand", "Clamp"] },
+  "solubility": { subject: "chemistry", needs: ["Test tube", "Water bath", "Potassium nitrate", "Thermometer", "Stopwatch", "Distilled water"] },
+  "catalase": { subject: "biology", needs: ["Test tube", "Test tube rack", "Hydrogen peroxide", "Water bath", "Thermometer", "Ruler (30 cm)", "Stopwatch"] },
+  "vitamin-c": { subject: "biology", needs: ["DCPIP solution", "Droppers", "Test tube", "Test tube rack", "Food samples"] },
+  "diffusion-cubes": { subject: "biology", needs: ["Beaker", "Ruler (30 cm)", "Stopwatch", "Scalpel", "Universal indicator"] },
+  "amylase-ph": { subject: "biology", needs: ["Test tube", "Test tube rack", "Iodine solution", "Starch solution", "Water bath", "Stopwatch"] },
+  "germination": { subject: "biology", needs: ["Germination tray", "Seed germination apparatus", "Seeds", "Measuring cylinder", "Test tube"] },
 };
 
 export type Plan = { title: string; aim: string; method: string[]; independent: string; dependent: string; controls: string; picked: string[]; target: string | null };

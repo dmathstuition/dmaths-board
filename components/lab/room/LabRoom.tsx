@@ -63,7 +63,7 @@ export default function LabRoom({ subject: first = "physics" }: { subject?: LabS
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${room.length} items — e.g. burette`} className="h-10 w-full rounded-xl bg-white/10 px-3 text-sm text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-[#38BDF8]" />
         </label>
       </div>
-      {/* The lab itself, in 3D: the bench with what's been picked. */}
+      {/* The lab itself, the bench with what's been picked. */}
       <section aria-label="Lab bench" className="mt-3 rounded-2xl bg-white/[.03] p-2 ring-1 ring-white/10 sm:p-3">
         <div className="flex flex-wrap items-center gap-2">
           <p className="flex-1 text-sm font-black">🧪 The {SUBJECTS[subject].label.toLowerCase()} lab <span className="font-semibold text-white/50">· drag one piece onto another to use them together</span></p>
@@ -196,7 +196,7 @@ function Planner({ subject, saved, save, picked, onOpen, onClose }: { subject: L
         </div>
 
         <section aria-label="My apparatus" className="mt-3 rounded-2xl bg-white/5 p-3 ring-1 ring-white/10">
-          <p className="text-sm font-black">🧰 My apparatus · {picked.length} <span className="font-semibold text-white/50">· try them out together on the 3D bench in the lab room</span></p>
+          <p className="text-sm font-black">🧰 My apparatus · {picked.length} <span className="font-semibold text-white/50">· try them out together on the bench in the lab room</span></p>
           <ul className="mt-2 flex flex-wrap gap-1.5">{picked.map((it) => <li key={it.id} className="flex items-center gap-1 rounded-xl bg-white/5 px-2 py-1 text-xs font-black ring-1 ring-white/15"><button type="button" onClick={() => onOpen(it.id)}>{it.icon} {it.name}</button><button type="button" onClick={() => save((s) => ({ ...s, picked: s.picked.filter((x) => x !== it.id) }))} aria-label={`Take the ${it.name} off the bench`} className="ml-1 rounded bg-red-500/80 px-1">×</button></li>)}
             {!picked.length && <li className="text-sm text-white/55">Nothing yet — pick apparatus from the shelves.</li>}</ul>
         </section>
