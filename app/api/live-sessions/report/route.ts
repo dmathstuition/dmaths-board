@@ -62,21 +62,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ links });
   }
 
-  if (action === "email") {
-    if (!(await limit(`class-report-mail:${v.id}`, 300, 60 * 60_000))) return bad("That's a lot of emails — wait a while before sending more.", 429);
-    const to = cleanContact(body?.to);
-    if (to?.kind !== "email") return bad("That isn't an email address.");
-    const studentId = String(body?.studentId ?? "").slice(0, 60);
-    const r = await learnerReport(id, studentId);
-    if (!r) return bad("We couldn't find that learner in this class.", 404);
-    const url = linkFor(id, studentId, covered, homework);
-    const ok = await sendEmail("notice", to.value, {
-      firstName: "", title: `Class report: ${r.learner} — ${r.title}`,
-      body: reportMessage({ learner: r.learner, title: r.title, teacher: r.teacher, date: r.date, covered, homework, row: r.row, url, hw: r.homework }),
-      loginUrl: url, linkUrl: url, linkText: "See the full report",
-    }).catch(() => false);
-    if (!ok) return bad("The email didn't go — try again in a moment.", 502);
-    return NextResponse.json({ ok: true });
-  }
   return bad("Unknown action.");
 }

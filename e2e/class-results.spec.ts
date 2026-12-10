@@ -77,7 +77,7 @@ test("the teacher marks class work, the learner sees it, and results add up with
   expect(store.deleted).toBe(true);
 });
 
-test("after class the teacher sends each parent a report by email or WhatsApp", async ({ browser }) => {
+test("after class the teacher prepares each learner's report to copy — no email or WhatsApp sending", async ({ browser }) => {
   const { teacher } = await openClass(browser);
   const sent: any[] = [];
   await teacher.context().route("**/api/live-sessions/report**", (r) => {
@@ -88,31 +88,19 @@ test("after class the teacher sends each parent a report by email or WhatsApp", 
     return r.fulfill({ json: { ok: true } });
   });
   await teacher.getByRole("tab", { name: /Results/ }).click();
-  const report = teacher.getByRole("region", { name: "Class report to parents" });
+  const report = teacher.getByRole("region", { name: "Class report" });
   await report.getByPlaceholder(/Adding fractions/).fill("Number bonds to 10");
   await report.getByPlaceholder(/Exercise 4B/).fill("Page 12");
   await report.getByRole("button", { name: "Prepare reports" }).click();
   await expect(report.getByRole("button", { name: "Reports ready ✓" })).toBeVisible();
+  expect(sent.find((b) => b.action === "links")).toMatchObject({ covered: "Number bonds to 10", homework: "Page 12" });
 
-  // An email address: the server sends it.
-  const contact = report.getByPlaceholder("Parent's email or WhatsApp");
-  await contact.fill("mum@example.com");
-  await contact.blur();
-  await expect.poll(() => sent.some((b) => b.action === "contact" && b.contact === "mum@example.com")).toBe(true);
-  await report.getByRole("button", { name: "Email", exact: true }).click();
-  await expect(report.getByRole("button", { name: "Emailed ✓" })).toBeVisible();
-  expect(sent.find((b) => b.action === "email")).toMatchObject({ to: "mum@example.com", covered: "Number bonds to 10", homework: "Page 12" });
-
-  // A phone number: a WhatsApp message to that parent, with the marks and the link.
-  await contact.fill("0803 123 4567");
-  await contact.blur();
-  const wa = await report.getByRole("link", { name: "WhatsApp" }).getAttribute("href");
-  expect(wa).toContain("https://wa.me/2348031234567?text=");
-  const text = decodeURIComponent(wa!.split("text=")[1]);
-  expect(text).toContain("Class report for Emmanuel");
-  expect(text).toContain("What we covered: Number bonds to 10");
-  expect(text).toContain("Live quiz: 2 / 3 correct");
-  expect(text).toContain(`https://dmaths.academy/report?t=`);
+  // Nothing to send: no parent box, no email, no WhatsApp — a copy button and a link only.
+  await expect(report.getByPlaceholder("Parent's email or WhatsApp")).toHaveCount(0);
+  await expect(report.getByRole("button", { name: "Email", exact: true })).toHaveCount(0);
+  await expect(report.getByRole("link", { name: "WhatsApp" })).toHaveCount(0);
+  await expect(report.getByRole("link", { name: "Open" }).first()).toHaveAttribute("href", /dmaths\.academy\/report\?t=/);
+  await report.getByRole("button", { name: "Copy" }).first().click();
 });
 
 test("exam results show in the class results (teacher) and in My results (learner)", async ({ browser }) => {

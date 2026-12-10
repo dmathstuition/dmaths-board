@@ -36,18 +36,8 @@ describe("class reports to parents", () => {
     expect(new URL(links.g1).pathname).toBe("/report");
     expect(readReport(t)).toEqual({ s: "s1", g: "g1", c: "Adding fractions", h: "Ex 4B" });
   });
-  it("emails a parent the learner's report with the link", async () => {
-    const r = await post({ id: "s1", action: "email", studentId: "g1", to: "Mum@Example.com", covered: "Adding fractions" });
-    expect(r.status).toBe(200);
-    expect(sendEmail).toHaveBeenCalledWith("notice", "mum@example.com", expect.objectContaining({
-      title: "Class report: Ada — Fractions",
-      body: expect.stringContaining("Total: 7 / 9 (78%)"),
-      linkUrl: expect.stringContaining("/report?t="),
-    }));
-  });
-  it("refuses a bad address and an unknown learner", async () => {
-    expect((await post({ id: "s1", action: "email", studentId: "g1", to: "0803 123 4567" })).status).toBe(400);
-    expect((await post({ id: "s1", action: "email", studentId: "nobody", to: "a@b.co" })).status).toBe(404);
+  it("no longer emails parents: the email action is gone", async () => {
+    expect((await post({ id: "s1", action: "email", studentId: "g1", to: "mum@example.com" })).status).toBe(400);
     expect(sendEmail).not.toHaveBeenCalled();
   });
   it("keeps a parent's contact, tidied, and refuses rubbish", async () => {
