@@ -17,10 +17,10 @@ export async function POST() {
   const t = await currentBoardTeacher();
   if (!t) return bad("Sign in to your D-Maths Board account.", 401);
   if (!t.account.email_verified_at) return bad("Confirm your email first.", 403);
-  if (t.access.state === "suspended") return bad("This account is on hold — contact support@dmaths.academy.", 403);
+  if (t.access.state === "suspended") return bad("This account is on hold — ask in the teachers' WhatsApp group.", 403);
   if (!(await limit(`board-pay:${t.id}`, 6, 10 * 60_000))) return bad("Too many tries — wait a few minutes.", 429);
   const secret = paystackSecret();
-  if (!secret) return bad("Payments aren't set up yet — contact support@dmaths.academy.", 503);
+  if (!secret) return bad("Payments aren't set up yet — please try again later.", 503);
   const reference = `dmb-${crypto.randomUUID()}`;
   const res = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },

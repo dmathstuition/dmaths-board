@@ -22,7 +22,7 @@ export default function BoardRefundsPage() {
       </ul>
 
       <H2>How to ask</H2>
-      <p>Email <b>support@dmaths.academy</b> from your account&apos;s email address with your Paystack reference (it&apos;s on your Billing page and in your receipt). Refunds go back through Paystack to the way you paid, usually within 5–10 working days.</p>
+      <p>Ask in the teachers&apos; WhatsApp group you joined when you signed up, giving your Paystack reference (it&apos;s on your Billing page and in your receipt). Refunds go back through Paystack to the way you paid, usually within 5–10 working days.</p>
     </BoardLegal>
   );
 }

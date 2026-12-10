@@ -30,21 +30,15 @@ export function BoardMark({ className = "h-9 w-9", onDark = false }: { className
   );
 }
 
-// The full logo. `light`: on the teal hero (white "D-Maths"). `tagline`: the
-// "BY D-MATHS ACADEMY" line under the name.
+// The full logo. `light`: on the teal hero (white "D-Maths").
 export function BoardBrand({ href = "/", light = false, tagline = false }: { href?: string; light?: boolean; tagline?: boolean }) {
   return (
-    <Link href={href} className="dmb-link flex items-center gap-2 rounded-lg" aria-label="D-Maths Board by D-Maths Academy — home">
+    <Link href={href} className="dmb-link flex items-center gap-2 rounded-lg" aria-label="D-Maths Board — home">
       <BoardMark onDark={light} className={tagline ? "h-10 w-10 shrink-0" : "h-8 w-8 shrink-0"} />
       <span className="flex flex-col leading-none">
         <span className={`whitespace-nowrap font-dmbDisplay text-xl font-bold tracking-tight ${light ? "text-white" : "text-[#0B2A33]"}`}>
           D-Maths <span className="text-[#7CCB1E]">Board</span>
         </span>
-        {tagline && (
-          <span className={`mt-1 flex items-center gap-1.5 whitespace-nowrap text-[8.5px] font-semibold uppercase tracking-[.28em] ${light ? "text-white/75" : "text-[#0B2A33]/70"}`}>
-            <span className={`h-px w-3 ${light ? "bg-white/50" : "bg-[#0B2A33]/50"}`} aria-hidden />by D-Maths Academy<span className={`h-px w-3 ${light ? "bg-white/50" : "bg-[#0B2A33]/50"}`} aria-hidden />
-          </span>
-        )}
       </span>
     </Link>
   );
@@ -86,12 +80,11 @@ export function BoardFooter() {
   return (
     <footer className="border-t border-dmb-rule bg-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-dmb-muted sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2"><BoardMark className="h-6 w-6" /><span>D-Maths Board · by D-Maths Academy</span></div>
+        <div className="flex items-center gap-2"><BoardMark className="h-6 w-6" /><span>D-Maths Board</span></div>
         <nav className="flex flex-wrap gap-x-5 gap-y-2 sm:ml-auto" aria-label="Footer">
           <Link href="/terms" className="dmb-link hover:text-dmb-ink">Terms</Link>
           <Link href="/privacy" className="dmb-link hover:text-dmb-ink">Privacy</Link>
           <Link href="/refunds" className="dmb-link hover:text-dmb-ink">Refunds</Link>
-          <a href="mailto:support@dmaths.academy" className="dmb-link hover:text-dmb-ink">support@dmaths.academy</a>
         </nav>
       </div>
     </footer>

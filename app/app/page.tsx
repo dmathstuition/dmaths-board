@@ -85,7 +85,6 @@ export default async function BoardHomePage({ searchParams }: { searchParams: { 
         </ol>
       </section>
 
-      {!searchParams.welcome && <WhatsAppGroup big={false} />}
     </div>
   );
 }

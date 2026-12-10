@@ -7,7 +7,7 @@ const price = `₦${BOARD_PRICE_NGN.toLocaleString("en-NG")}`;
 export default function BoardTermsPage() {
   return (
     <BoardLegal title="Terms of use" updated="October 2026">
-      <p>These terms cover D-Maths Board, the live interactive whiteboard run by D-Maths Academy (&ldquo;we&rdquo;, &ldquo;us&rdquo;) at dmaths.academy. They are separate from the terms for D-Maths Academy&apos;s tuition. By creating a teacher account, or by joining a class as a student, you agree to them.</p>
+      <p>These terms cover D-Maths Board, the live interactive whiteboard run by the D-Maths Board team (&ldquo;we&rdquo;, &ldquo;us&rdquo;). By creating a teacher account, or by joining a class as a student, you agree to them.</p>
 
       <H2>Who can use D-Maths Board</H2>
       <ul>
@@ -37,7 +37,7 @@ export default function BoardTermsPage() {
       <p>Teachers are responsible for what happens in their classes, including removing a student who misbehaves (the board lets you do this at any time).</p>
 
       <H2>Holds and closing an account</H2>
-      <p>We may put an account on hold, or close it, if these terms are broken, if a payment is reversed, or to protect students or the service. Where we can, we&apos;ll tell you why first. You can ask us to close your account at any time by emailing support@dmaths.academy.</p>
+      <p>We may put an account on hold, or close it, if these terms are broken, if a payment is reversed, or to protect students or the service. Where we can, we&apos;ll tell you why first. You can close your account at any time from the Billing page.</p>
 
       <H2>Availability</H2>
       <p>We work hard to keep the board running and your work saved, but we can&apos;t promise it will never be interrupted — for example by internet outages or maintenance. Keep your own copies of important slides. To the extent the law allows, our total responsibility to you for any claim is limited to what you paid us in the 12 months before it.</p>
@@ -45,8 +45,6 @@ export default function BoardTermsPage() {
       <H2>Changes and law</H2>
       <p>If we change these terms in a way that matters, we&apos;ll email teachers before the change applies. These terms are governed by the laws of the Federal Republic of Nigeria.</p>
 
-      <H2>Contact</H2>
-      <p>Questions about these terms: <b>support@dmaths.academy</b>.</p>
     </BoardLegal>
   );
 }

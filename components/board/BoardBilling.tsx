@@ -52,7 +52,7 @@ export default function BoardBilling({ access, price, payments }: { access: Boar
         if (r && r.status >= 400 && r.status < 500 && r.status !== 429) { setResult({ ok: false, text: j.error ?? "That payment wasn't completed." }); setChecking(false); return; }
         await new Promise((ok) => setTimeout(ok, 2000 * (i + 1)));
       }
-      setResult({ ok: false, text: "We couldn't confirm the payment yet. If you were charged, it will show here within a few minutes — or email support@dmaths.academy with your reference: " + ref });
+      setResult({ ok: false, text: "We couldn't confirm the payment yet. If you were charged, it will show here within a few minutes — or ask in the teachers' WhatsApp group, giving your reference: " + ref });
       setChecking(false);
     })();
   }, [ref]);
@@ -61,7 +61,7 @@ export default function BoardBilling({ access, price, payments }: { access: Boar
     trial: { tone: "bg-sky-50 ring-sky-200", title: `Free trial — ${access.daysLeft} day${access.daysLeft === 1 ? "" : "s"} left`, text: `Your trial ends on ${day(access.until)}. Pay now and your month starts when the trial ends — you don't lose any days.` },
     active: { tone: "bg-emerald-50 ring-emerald-200", title: "Subscription active", text: `Paid until ${day(access.until)} (${access.daysLeft} days). Renew any time — another month is added to the end of this one.` },
     expired: { tone: "bg-amber-50 ring-amber-200", title: "Your subscription has ended", text: `It ended on ${day(access.until)}. Your lessons, quizzes and saved boards are safe — renew to keep teaching.` },
-    suspended: { tone: "bg-red-50 ring-red-200", title: "Account on hold", text: "Please contact support@dmaths.academy to sort this out." },
+    suspended: { tone: "bg-red-50 ring-red-200", title: "Account on hold", text: "Ask in the teachers' WhatsApp group to sort this out." },
     unverified: { tone: "bg-amber-50 ring-amber-200", title: "Confirm your email", text: "Confirm your email to start your free trial." },
   }[access.state];
 
