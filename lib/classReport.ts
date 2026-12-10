@@ -1,23 +1,8 @@
-// Class reports to parents: what the class covered and how the learner did,
-// sent by email or WhatsApp with a link to a report page.
-import { waNumber } from "@/lib/whatsapp";
+// Class reports: what the class covered and how the learner did, with a link to a report page.
 import { HW_STATE_LABEL, type HomeworkResult, type ResultRow } from "@/lib/classResults";
 
-export type Contact = { kind: "email" | "whatsapp"; value: string };
 export const MAX_COVERED = 600;
 export const MAX_HOMEWORK = 300;
-
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
-
-// A parent's email or WhatsApp number, tidied — or null if it's neither.
-export function cleanContact(v: unknown): Contact | null {
-  const t = String(v ?? "").trim().slice(0, 254);
-  if (!t) return null;
-  if (t.includes("@")) return EMAIL.test(t) ? { kind: "email", value: t.toLowerCase() } : null;
-  if (!/^[\d\s+()-]{7,24}$/.test(t)) return null;
-  const n = waNumber(t);
-  return n ? { kind: "whatsapp", value: `+${n}` } : null;
-}
 
 export const cleanCovered = (v: unknown) => String(v ?? "").replace(/\r/g, "").trim().slice(0, MAX_COVERED);
 export const cleanHomework = (v: unknown) => String(v ?? "").replace(/\r/g, "").trim().slice(0, MAX_HOMEWORK);

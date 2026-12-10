@@ -5,12 +5,11 @@ import { clientKey, limit, used } from "@/lib/ratelimit";
 import { BOARD_MIGRATION_MSG, BOARD_MISSING, GUEST_COOKIE, GUEST_COOKIE_OPTIONS, guestCookieValue, hashSecret, randomToken, readGuestPass, sameSecret } from "@/lib/boardAccess";
 import { cleanGuestName } from "@/lib/boardPlan";
 import { cleanCode, isOpen } from "@/lib/liveSession";
-import { cleanContact } from "@/lib/classReport";
 
 // A student joins a D-Maths Board class with the PIN and their name — no
 // account. They get a secret pass for this one class (an httpOnly cookie that
 // scripts can't read; only its hash is stored), good for 12 hours.
-//   POST { code, name, parent? } → { id }   (parent: optional email / WhatsApp for class reports)
+//   POST { code, name } → { id }
 //   POST { back: sessionId }        → a removed learner asks to come back (from their class screen)
 export const dynamic = "force-dynamic";
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
@@ -30,9 +29,6 @@ export async function POST(req: Request) {
   const name = cleanGuestName(body?.name);
   if (!code) return bad("Enter the 6-digit class PIN from your teacher.");
   if (name.length < 2) return bad("Enter your name so your teacher knows who you are.");
-  const parentRaw = String(body?.parent ?? "").trim();
-  const parent = cleanContact(parentRaw);
-  if (parentRaw && !parent) return bad("Check the parent's email or WhatsApp number — or leave it empty.");
   const admin = supabaseAdmin();
   const { data: s, error } = await admin.from("live_sessions").select("id, status, created_at, kind").eq("code", code).eq("status", "live").maybeSingle();
   if (error) return BOARD_MISSING.test(error.message) ? bad(BOARD_MIGRATION_MSG, 500) : bad("Something went wrong — try again.", 500);
@@ -52,7 +48,6 @@ export async function POST(req: Request) {
         return bad("Your teacher removed you from this class. We've asked them to let you back in — tap Join class again in a moment.", 403);
       }
       await admin.from("live_session_guests").update({ name, last_seen: new Date().toISOString() }).eq("id", g.id);
-      if (parent) await admin.from("live_session_guests").update({ parent_contact: parent.value }).eq("id", g.id); // fine if the column isn't there yet
       return NextResponse.json({ id: s.id });
     }
   }
@@ -60,9 +55,7 @@ export async function POST(req: Request) {
   if ((count ?? 0) >= MAX_GUESTS) return bad("This class is full.", 409);
   const token = randomToken();
   const row: Record<string, unknown> = { session_id: s.id, name, token_hash: hashSecret(token) };
-  let { data: g, error: insErr } = await admin.from("live_session_guests").insert(parent ? { ...row, parent_contact: parent.value } : row).select("id").single();
-  // Before migration-class-reports.sql there's nowhere to keep the parent's contact: join without it.
-  if (insErr && parent && /parent_contact/i.test(insErr.message)) ({ data: g, error: insErr } = await admin.from("live_session_guests").insert(row).select("id").single());
+  let { data: g, error: insErr } = await admin.from("live_session_guests").insert(row).select("id").single();
   if (insErr || !g) return bad("We couldn't add you to the class — try again.", 500);
   cookies().set(GUEST_COOKIE, guestCookieValue({ sessionId: s.id, guestId: g.id, token }), GUEST_COOKIE_OPTIONS);
   return NextResponse.json({ id: s.id });

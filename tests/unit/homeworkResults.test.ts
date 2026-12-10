@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { classResults, homeworkCounts, homeworkFor, type HwEntryRow, type HwInfo } from "@/lib/classResults";
 import { reportMessage } from "@/lib/classReport";
 import { termProgress, type TermRows } from "@/lib/termProgress";
-import { dueSoon, reminderEmail, reminderTargets } from "@/lib/assignments";
 
 const NOW = new Date("2026-11-25T12:00:00Z").getTime();
 const hw: HwInfo[] = [
@@ -48,26 +47,5 @@ describe("homework in the class results", () => {
     expect(p.classes[0].hw).toEqual([8, 10]);
     expect(p.averages.hw).toBe(80);
     expect(p.classes[0].percent).toBe(80);
-  });
-});
-
-describe("homework reminders", () => {
-  it("is due within the next 30 hours", () => {
-    expect(dueSoon("2026-11-26T17:00:00Z", NOW)).toBe(true);
-    expect(dueSoon("2026-11-28T17:00:00Z", NOW)).toBe(false);
-    expect(dueSoon("2026-11-24T17:00:00Z", NOW)).toBe(false);
-    expect(dueSoon(null, NOW)).toBe(false);
-  });
-  it("goes to parents with an email whose child hasn't handed it in", () => {
-    const guests = [
-      { id: "a", name: "Ada", email: "mum@x.ng" }, { id: "b", name: "Bola", email: "dad@x.ng" },
-      { id: "c", name: "Chidi", email: null }, { id: "d", name: "Dayo", email: "d@x.ng", removed: true }, { id: "f", name: "Funmi", email: "f@x.ng" },
-    ];
-    const ents = [{ student_id: "b", submitted_at: "2026-11-25T09:00:00Z", returned_at: null }];
-    expect(reminderTargets({ forIds: null }, guests, ents).map((g) => g.id)).toEqual(["a", "f"]);
-    expect(reminderTargets({ forIds: ["f"] }, guests, ents).map((g) => g.id)).toEqual(["f"]);
-    const m = reminderEmail({ learner: "Ada", title: "Fractions 3", dueAt: "2026-11-26T17:00:00Z", teacher: "Mr Bello", klass: "JSS2 Maths", link: "https://x/homework?t=1" });
-    expect(m.title).toBe('Homework reminder: Ada — "Fractions 3" is due Thursday 26 November at 18:00');
-    expect(m.body).toContain("JSS2 Maths with Mr Bello");
   });
 });

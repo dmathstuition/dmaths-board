@@ -15,7 +15,7 @@ vi.mock("@/lib/classReportData", () => ({
   } : null),
 }));
 
-import { GET, POST } from "@/app/api/live-sessions/report/route";
+import { POST } from "@/app/api/live-sessions/report/route";
 import { readReport } from "@/lib/classReportLink";
 
 const post = (body: unknown) => POST(new Request("https://x/api", { method: "POST", body: JSON.stringify(body) }));
@@ -23,11 +23,10 @@ const host = { id: "t1", role: "board_teacher", host: true, session: { id: "s1",
 
 beforeEach(() => { mockAdmin = makeMockSupabaseClient(); viewer = host; sendEmail.mockClear(); });
 
-describe("class reports to parents", () => {
+describe("class reports", () => {
   it("only the class's teacher", async () => {
     viewer = { ...host, host: false };
     expect((await post({ id: "s1", action: "links", studentIds: ["g1"] })).status).toBe(403);
-    expect((await GET(new Request("https://x/api?id=s1"))).status).toBe(403);
   });
   it("makes a signed report link for each learner, carrying what was covered", async () => {
     const r = await post({ id: "s1", action: "links", studentIds: ["g1", "g2"], covered: "Adding fractions", homework: "Ex 4B" });
@@ -40,14 +39,8 @@ describe("class reports to parents", () => {
     expect((await post({ id: "s1", action: "email", studentId: "g1", to: "mum@example.com" })).status).toBe(400);
     expect(sendEmail).not.toHaveBeenCalled();
   });
-  it("keeps a parent's contact, tidied, and refuses rubbish", async () => {
-    expect((await post({ id: "s1", action: "contact", studentId: "g1", contact: "0803 123 4567" })).status).toBe(200);
-    expect(mockAdmin._qb.update).toHaveBeenCalledWith({ parent_contact: "+2348031234567" });
-    expect((await post({ id: "s1", action: "contact", studentId: "g1", contact: "hello" })).status).toBe(400);
-  });
-  it("lists the parents' contacts for the teacher", async () => {
-    mockAdmin._qb._setDirectResolve({ data: [{ id: "g1", parent_contact: "mum@example.com" }, { id: "g2", parent_contact: null }] });
-    const j = await (await GET(new Request("https://x/api?id=s1"))).json();
-    expect(j).toEqual({ ready: true, contacts: { g1: "mum@example.com" } });
+  it("keeps no parent contacts any more: the contact action and the list are gone", async () => {
+    expect((await post({ id: "s1", action: "contact", studentId: "g1", contact: "0803 123 4567" })).status).toBe(400);
+    expect(mockAdmin._qb.update).not.toHaveBeenCalled();
   });
 });

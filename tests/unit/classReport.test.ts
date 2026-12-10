@@ -1,20 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { cleanContact, praise, reportMessage, scoreLine } from "@/lib/classReport";
+import { praise, reportMessage, scoreLine } from "@/lib/classReport";
 import { readReport, signReport } from "@/lib/classReportLink";
-
-describe("parent contact", () => {
-  it("accepts an email or a WhatsApp number", () => {
-    expect(cleanContact(" Mum@Example.com ")).toEqual({ kind: "email", value: "mum@example.com" });
-    expect(cleanContact("0803 123 4567")).toEqual({ kind: "whatsapp", value: "+2348031234567" });
-    expect(cleanContact("+44 7700 900123")).toEqual({ kind: "whatsapp", value: "+447700900123" });
-  });
-  it("refuses anything else", () => {
-    expect(cleanContact("")).toBeNull();
-    expect(cleanContact("mum@")).toBeNull();
-    expect(cleanContact("call me maybe")).toBeNull();
-    expect(cleanContact("12")).toBeNull();
-  });
-});
 
 describe("report message", () => {
   const row = { work: 4, workMax: 5, quizCorrect: 3, quizAsked: 4, total: 7, totalMax: 9, percent: 78 };

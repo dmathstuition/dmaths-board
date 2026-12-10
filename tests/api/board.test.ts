@@ -157,22 +157,12 @@ describe("students joining with a PIN", () => {
     expect(row.token_hash).toBe(hashSecret(token));
     expect(row.token_hash).not.toContain(token);
   });
-  it("keeps a parent's contact for class reports, and checks it", async () => {
+  it("ignores a parent contact: none is kept", async () => {
     mockAdmin._qb.maybeSingle.mockResolvedValueOnce({ data: live, error: null });
     mockAdmin._qb._setDirectResolve({ data: null, error: null });
     mockAdmin._qb.single.mockResolvedValueOnce({ data: { id: "22222222-2222-4222-8222-222222222222" }, error: null });
     expect((await join(req("/api/board/join", { code: "123456", name: "Ada", parent: "0803 123 4567" }, fresh()))).status).toBe(200);
-    expect(mockAdmin._qb.insert.mock.calls[0][0]).toMatchObject({ parent_contact: "+2348031234567" });
-    expect((await join(req("/api/board/join", { code: "123456", name: "Ada", parent: "not a contact" }, fresh()))).status).toBe(400);
-  });
-  it("still joins before the parent-contact migration has run", async () => {
-    mockAdmin._qb.maybeSingle.mockResolvedValueOnce({ data: live, error: null });
-    mockAdmin._qb._setDirectResolve({ data: null, error: null });
-    mockAdmin._qb.single
-      .mockResolvedValueOnce({ data: null, error: { message: 'column "parent_contact" does not exist' } })
-      .mockResolvedValueOnce({ data: { id: "22222222-2222-4222-8222-222222222222" }, error: null });
-    expect((await join(req("/api/board/join", { code: "123456", name: "Ada", parent: "mum@example.com" }, fresh()))).status).toBe(200);
-    expect(mockAdmin._qb.insert.mock.calls[1][0]).not.toHaveProperty("parent_contact");
+    expect(mockAdmin._qb.insert.mock.calls[0][0]).not.toHaveProperty("parent_contact");
   });
   it("a removed learner coming back asks to be let in; once let back, the same pass joins again", async () => {
     // First join: a seat and a pass on this phone.
