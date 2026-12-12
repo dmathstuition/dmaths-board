@@ -73,7 +73,8 @@ export default function ExamMode({ sessionId, host, open, onOpen, onClose }: { s
   // Teachers: often while watching; learners: every few seconds while a class runs.
   useEffect(() => {
     load();
-    const every = host ? (open && running ? 3000 : 12_000) : 10_000;
+    // No exam running: ask rarely (the teacher's "exam" message brings it up at once).
+    const every = host ? (open && running ? 4000 : 30_000) : running ? 12_000 : 60_000;
     const t = setInterval(load, every);
     return () => clearInterval(t);
   }, [load, host, open, running]);

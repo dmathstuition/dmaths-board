@@ -80,7 +80,8 @@ async function examById(id: string): Promise<ExamRow | null> {
 }
 async function handIn(e: ExamRow, row: EntryRow) {
   const m = markPaper(qsFor(e, row), row.answers ?? {}, marksOf(e, row));
-  await supabaseAdmin().from("board_exam_entries").update({ submitted_at: new Date().toISOString(), score: m.score, total: m.total }).eq("exam_id", e.id).eq("student_id", row.student_id);
+  // Only if it hasn't been handed in already (two screens finishing it at once do the work once).
+  await supabaseAdmin().from("board_exam_entries").update({ submitted_at: new Date().toISOString(), score: m.score, total: m.total }).eq("exam_id", e.id).eq("student_id", row.student_id).is("submitted_at", null);
   return m;
 }
 // The teacher ends the exam (or starts another): every paper is handed in and marked.
@@ -93,8 +94,14 @@ async function closeExam(e: ExamRow) {
 }
 // Time's up: hand in each paper whose own time (with any extra time) is over;
 // the exam ends when nobody has time left.
+// Only the teacher's screen does this, at most once every 15 s per exam (per server):
+// it used to run on every phone's poll at once, and dozens of the same writes on the
+// same rows locked up the database mid-class.
+const settledAt = new Map<string, number>();
 async function settle(e: ExamRow, now = Date.now()) {
   if (e.status !== "open" || !over(e, now)) return;
+  if (now - (settledAt.get(e.id) ?? 0) < 15_000) return;
+  settledAt.set(e.id, now);
   const { data } = await supabaseAdmin().from("board_exam_entries").select("*").eq("exam_id", e.id).is("submitted_at", null);
   let left = 0;
   for (const row of (data ?? []) as EntryRow[]) {
@@ -106,7 +113,8 @@ async function settle(e: ExamRow, now = Date.now()) {
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
   const sessionId = params.get("sessionId") ?? "";
-  const v = await sessionViewer(sessionId).catch(() => null);
+  let v: Awaited<ReturnType<typeof sessionViewer>> = null;
+  try { v = await sessionViewer(sessionId); } catch { return bad("The server is busy — trying again.", 503); }
   if (!v) return bad("Join the class first.", 403);
   try {
     // The teacher's daily warm-ups (any class of theirs), for the tracker.
@@ -134,7 +142,7 @@ export async function GET(req: Request) {
     const examId = params.get("examId");
     const e = examId ? await examById(examId) : await latestExam(sessionId);
     if (!e || e.session_id !== sessionId) return NextResponse.json({ exam: null });
-    await settle(e);
+    if (v.host) await settle(e);
     const admin = supabaseAdmin();
     const meta = { id: e.id, title: e.title, minutes: e.minutes, review: e.review, calculator: e.calculator !== false, inOrder: keepsOrder(e.questions, !!e.in_order), handMarked: isHandMarked(e.questions), personal: Math.max(0, Number(e.personal_words) || 0), booklet: bookletOf(e), spelling: e.questions.some((q) => q.kind === "spell"), status: e.status, endsAt: new Date(e.ends_at).getTime(), count: e.questions.length, total: e.questions.reduce((s, q) => s + q.marks, 0) };
     if (v.host) {
@@ -158,6 +166,8 @@ export async function GET(req: Request) {
     }
     const { data: mine } = await admin.from("board_exam_entries").select("*").eq("exam_id", e.id).eq("student_id", v.id).maybeSingle();
     const entry = mine as EntryRow | null;
+    // Their own time is up: hand in their own paper (only theirs — the teacher's screen closes the exam).
+    if (entry && !entry.submitted_at && e.status === "open" && timeUp(e, entry)) { await handIn(e, entry); entry.submitted_at = new Date().toISOString(); }
     // An exam that ended more than 2 hours ago and they never started: nothing to show.
     // (Or its time is over — it may still be open for someone's extra time or a redo.)
     if (!entry && (e.status === "closed" || over(e))) return NextResponse.json({ exam: null });
