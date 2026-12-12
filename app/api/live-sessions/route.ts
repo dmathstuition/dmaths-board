@@ -21,6 +21,7 @@ export const dynamic = "force-dynamic";
 const MISSING = /live_session|quiz_sets/i;
 const missing = () => NextResponse.json({ error: "Interactive classes need migration-live-sessions.sql — run it in Supabase." }, { status: 500 });
 const fail = (e: unknown) => {
+  if (e instanceof Error && e.name === "ServiceBusyError") return NextResponse.json({ error: e.message, busy: true }, { status: 503 });
   const msg = e instanceof Error ? e.message : String(e);
   return MISSING.test(msg) ? missing() : NextResponse.json({ error: msg }, { status: 500 });
 };

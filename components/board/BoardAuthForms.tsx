@@ -84,9 +84,34 @@ export function BoardLoginForm() {
     e.preventDefault();
     setErr(""); setBusy(true);
     const sb = supabaseBrowser();
-    const { data, error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
-    if (error || !data.user) { setBusy(false); setErr("That email and password don't match. Check them and try again."); return; }
-    const { data: p } = await sb.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+    const BUSY = "The server is slow to answer right now, so we couldn't sign you in. Wait a few seconds and press Sign in again — your account is fine.";
+    // Give up after 15 s rather than spin for ever; a slow server is not a wrong password.
+    const timed = <T,>(p: PromiseLike<T>) => Promise.race([Promise.resolve(p), new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), 15_000))]);
+    let res: Awaited<ReturnType<typeof sb.auth.signInWithPassword>>;
+    try { res = await timed(sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })); }
+    catch { setBusy(false); setErr(BUSY); return; }
+    const { data, error } = res;
+    if (error) {
+      setBusy(false);
+      const status = (error as { status?: number }).status ?? 0;
+      // Only a 400 "invalid credentials" is a wrong password; network trouble and 5xx are the server.
+      setErr(error.name === "AuthRetryableFetchError" || status === 0 || status >= 500 ? BUSY
+        : status === 429 ? "Too many sign-in tries just now. Wait a minute and try again."
+        : "That email and password don't match. Check them and try again.");
+      return;
+    }
+    if (!data.user) { setBusy(false); setErr(BUSY); return; }
+    let p: { role?: string } | null = null;
+    try {
+      const r = await timed(sb.from("profiles").select("role").eq("id", data.user.id).maybeSingle());
+      if (r.error) throw r.error;
+      p = r.data;
+    } catch {
+      // The password was right but the database didn't answer: don't sign them out — just try the app.
+      fetch("/api/auth/touch", { method: "POST" }).catch(() => {});
+      window.location.assign("/app");
+      return;
+    }
     if (p?.role === "admin") {
       // Admins use the board too. If their account has two-step sign-in, finish it on the academy login, which then returns here.
       const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();

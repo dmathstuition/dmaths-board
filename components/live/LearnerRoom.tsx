@@ -7,7 +7,7 @@ import { LiveChannelProvider, useLive } from "@/components/live/LiveChannel";
 import { useLearnerVoice } from "@/components/live/ClassVoice";
 import Whiteboard from "@/components/live/Whiteboard";
 import QuizPlayer from "@/components/live/QuizPlayer";
-import { useRoom } from "@/components/live/HostRoom";
+import { Reconnecting, useRoom } from "@/components/live/HostRoom";
 import MyResults from "@/components/live/MyResults";
 
 // `guest`: a student in a D-Maths Board class (joined with a PIN and their name).
@@ -19,7 +19,7 @@ export default function LearnerRoom({ id, guest = false }: { id: string; guest?:
 // when the host allows), and the live quiz takes over the screen when the
 // host launches one.
 function Learner({ id, guest }: { id: string; guest: boolean }) {
-  const { room, err, load, setRoom } = useRoom(id, 8000);
+  const { room, err, busy: reconnecting, load, setRoom } = useRoom(id, 8000);
   const [quiz, setQuiz] = useState<{ id: string; status: string } | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [mine, setMine] = useState(false); // "My results so far", during the class
@@ -60,7 +60,7 @@ function Learner({ id, guest }: { id: string; guest: boolean }) {
       </div>
     );
   }
-  if (!room) return <div className="h-[60vh] animate-pulse rounded-3xl bg-white/70" />;
+  if (!room) return reconnecting ? <Reconnecting /> : <div className="h-[60vh] animate-pulse rounded-3xl bg-white/70" />;
 
   const s = room.session;
   const ended = s.status === "ended";
@@ -70,6 +70,7 @@ function Learner({ id, guest }: { id: string; guest: boolean }) {
 
   return (
     <div className="space-y-3">
+      {reconnecting && <Reconnecting banner />}
       {/* On a phone the quiz needs the whole screen, so the class card steps aside. */}
       {/* The app bar: who and what, in the learners' colours. */}
       <div className={`lrn-bar flex flex-wrap items-center gap-3 rounded-3xl p-3 text-white shadow-lift sm:p-4 ${showQuiz ? "max-sm:hidden [@media(max-height:520px)]:hidden" : ""}`}>

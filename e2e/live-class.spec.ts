@@ -249,3 +249,23 @@ test("selected items can be recoloured, turned, nudged and sent to the back", as
   await expect.poll(async () => ink(learner), { timeout: 20_000 }).toBeGreaterThan(0);
   await teacher.screenshot({ path: "test-results/edit-item.png" });
 });
+
+// The server stops answering mid-class (a database timeout): nobody is thrown
+// out — both screens keep the class, say they're reconnecting, and carry on.
+test("a server timeout mid-class doesn't throw anyone out", async ({ browser }) => {
+  const { teacher, learner } = await openClass(browser, "normal");
+  let down = true;
+  for (const p of [teacher, learner]) {
+    await p.context().route("**/api/live-sessions?id=**", (r) => (down ? r.fulfill({ status: 503, json: { error: "The server is busy — reconnecting…", busy: true } }) : r.fallback()));
+  }
+  await expect(teacher.getByText(/The server is slow right now — reconnecting/)).toBeVisible({ timeout: 20_000 });
+  await expect(learner.getByText(/The server is slow right now — reconnecting/)).toBeVisible({ timeout: 25_000 });
+  // The class is still on both screens: no "not in this class", no "Enter a PIN".
+  await expect(teacher.locator("canvas").first()).toBeVisible();
+  await expect(learner.locator("canvas").first()).toBeVisible();
+  await expect(learner.getByRole("link", { name: "Enter a PIN" })).toHaveCount(0);
+  // The server comes back: the banner goes by itself.
+  down = false;
+  await expect(teacher.getByText(/reconnecting/)).toHaveCount(0, { timeout: 20_000 });
+  await expect(learner.getByText(/reconnecting/)).toHaveCount(0, { timeout: 25_000 });
+});

@@ -29,12 +29,15 @@ export type RoomState = {
 export function useRoom(id: string, every = 5000) {
   const [room, setRoom] = useState<RoomState | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false); // the server didn't answer: keep the class on screen and keep trying
   const load = useCallback(async () => {
     const r = await fetch(`/api/live-sessions?id=${id}`).catch(() => null);
-    if (!r) return; // offline for a moment — the next poll catches up
+    if (!r) { setBusy(true); return; } // offline for a moment — the next poll catches up
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { setErr(j.error ?? "Couldn't open this class."); return; }
-    setErr(null); setRoom(j);
+    // Only a definite "no" ends the class on this screen. A timeout or server error
+    // (5xx, or an answer that isn't JSON) is the server being busy: try again.
+    if (!r.ok) { if (r.status === 401 || r.status === 403 || r.status === 404) setErr(j.error ?? "Couldn't open this class."); else setBusy(true); return; }
+    setErr(null); setBusy(false); setRoom(j);
     setClassSize(j.here ?? (Array.isArray(j.people) ? j.people.filter((p: any) => p.online).length : 0)); // big classes repeat less (lib/classScale)
   }, [id]);
   useEffect(() => {
@@ -45,7 +48,7 @@ export function useRoom(id: string, every = 5000) {
     document.addEventListener("visibilitychange", back);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", back); };
   }, [load, every]);
-  return { room, err, load, setRoom };
+  return { room, err, busy, load, setRoom };
 }
 
 
@@ -54,7 +57,7 @@ export default function HostRoom({ id, base }: { id: string; base: HostBase }) {
 }
 
 function Host({ id, base }: { id: string; base: HostBase }) {
-  const { room, err, load, setRoom } = useRoom(id);
+  const { room, err, busy: reconnecting, load, setRoom } = useRoom(id);
   const [actErr, setActErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"board" | "quiz" | "results" | "homework">("board");
   const [copied, setCopied] = useState(false);
@@ -90,7 +93,7 @@ function Host({ id, base }: { id: string; base: HostBase }) {
   }
 
   if (err) return <div className="card p-8 text-center"><p className="font-bold text-ink">{err}</p><Link href={`${base}/live`} className="btn-ghost mt-4 inline-flex">Back</Link></div>;
-  if (!room) return <div className="card h-[60vh] animate-pulse" />;
+  if (!room) return reconnecting ? <Reconnecting /> : <div className="card h-[60vh] animate-pulse" />;
 
   const s = room.session;
   const ended = s.status === "ended";
@@ -124,6 +127,7 @@ function Host({ id, base }: { id: string; base: HostBase }) {
 
   return (
     <div className="space-y-4">
+      {reconnecting && <Reconnecting banner />}
       <TeacherTour open={tour && !ended} onClose={() => setTour(false)} />
       {/* Header: title, PIN, invite */}
       <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5 rounded-2xl bg-[#0E6E72] bg-[linear-gradient(rgba(255,255,255,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.05)_1px,transparent_1px),linear-gradient(135deg,#0E6E72,#0A4F52)] bg-[length:28px_28px,28px_28px,100%_100%] text-white shadow-card">
@@ -273,6 +277,17 @@ function Host({ id, base }: { id: string; base: HostBase }) {
           </aside>
         </div>
       )}
+    </div>
+  );
+}
+
+// Shown while the server isn't answering: nobody is thrown out — the page keeps trying.
+export function Reconnecting({ banner = false }: { banner?: boolean }) {
+  if (banner) return <p role="status" className="rounded-xl bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 ring-1 ring-amber-200">⏳ The server is slow right now — reconnecting. Your class is still here; keep going.</p>;
+  return (
+    <div role="status" className="card mx-auto max-w-lg p-8 text-center">
+      <p className="font-display text-xl font-black text-ink">⏳ Reconnecting…</p>
+      <p className="mt-2 text-sm text-ink/60">The server is slow to answer. This page keeps trying by itself — there&apos;s no need to sign in again.</p>
     </div>
   );
 }
